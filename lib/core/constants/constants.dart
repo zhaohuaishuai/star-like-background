@@ -5,7 +5,7 @@ const String baseApi = 'https://api.top237.top/ry-api';
 //  本地开发环境的内网穿透链接
 // const String baseApi = "http://z694d9dd.natappfree.cc/dev-api";
 const String playCoverUrl =
-    'https://project-star.oss-cn-beijing.aliyuncs.com/img/calm-sea-on-sunset-with-lighthouse-free-vector.jpg';
+    'https://oss.top237.top/img/calm-sea-on-sunset-with-lighthouse-free-vector.jpg';
 
 const String playDarkCoverUrl =
     'https://oss.top237.top/2025/10/21/68f73952a3c1b.jpg';
