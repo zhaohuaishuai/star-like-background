@@ -43,9 +43,9 @@ class BibleTop extends StatelessWidget {
                   Icons.arrow_back_ios,
                   size: 18,
                 ),
-                label: const Text(
-                  '上一章',
-                  style: TextStyle(fontSize: 12),
+                label: Text(
+                  bibleModel.uiText.prevChapter,
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
               TextButton.icon(
@@ -58,9 +58,9 @@ class BibleTop extends StatelessWidget {
                   Icons.arrow_forward_ios,
                   size: 18,
                 ),
-                label: const Text(
-                  '下一章',
-                  style: TextStyle(fontSize: 12),
+                label: Text(
+                  bibleModel.uiText.nextChapter,
+                  style: const TextStyle(fontSize: 12),
                 ),
               ),
             ],

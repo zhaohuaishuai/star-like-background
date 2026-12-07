@@ -47,9 +47,7 @@ class BibleBottom extends StatelessWidget {
                           bibleModel.copy();
                         },
                         icon: const Icon(Icons.copy)),
-                    const Text(
-                      '复制经文',
-                    )
+                    Text(bibleModel.uiText.copy)
                   ],
                 ),
                 Column(
@@ -59,7 +57,7 @@ class BibleBottom extends StatelessWidget {
                           bibleModel.addBookmark();
                         },
                         icon: const Icon(Icons.bookmark_add_outlined)),
-                    const Text('加入书签')
+                    Text(bibleModel.uiText.addBookmark)
                   ],
                 ),
                 Column(
@@ -69,7 +67,7 @@ class BibleBottom extends StatelessWidget {
                           bibleModel.clearSelect();
                         },
                         icon: const Icon(Icons.clear_all_outlined)),
-                    const Text('清空选择')
+                    Text(bibleModel.uiText.clearSelect)
                   ],
                 ),
               ],

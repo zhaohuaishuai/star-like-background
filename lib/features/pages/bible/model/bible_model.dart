@@ -15,6 +15,7 @@ import 'package:m/features/pages/bible/bible_dict.dart'
     show ZhangBibleDict, JieBibleDict;
 
 import 'package:m/features/pages/bible/bible_player.dart';
+import 'package:m/features/pages/bible/bible_ui_text.dart';
 import 'package:m/features/pages/bible/bible_scroll_view.dart';
 import 'package:m/features/pages/bible/book_mark_util.dart';
 import 'package:m/features/pages/bible/module/bible_content.dart';
@@ -49,9 +50,51 @@ class BibleModel extends ChangeNotifier {
     init();
   }
 
+  /// 经文语言偏好存储 key
+  static const String langKey = 'bible_lang';
+
+  /// 中文和合本（对应 SQLite bible 表）
+  static const String langZh = 'zh';
+
+  /// 英文 NIV（对应 SQLite bible_en_niv 表）
+  static const String langEnNiv = 'en_niv';
+
+  /// 当前经文语言版本
+  String _lang = langZh;
+
+  /// 当前经文语言：zh / en_niv
+  String get lang => _lang;
+
+  /// 是否英文模式
+  bool get isEnglish => _lang == langEnNiv;
+
+  /// 界面写死文案（随经文语言切换）
+  BibleUiText get uiText => BibleUiText.byLang(_lang);
+
+  /// 当前语言对应的 SQLite 经文表名
+  String get bibleTable => isEnglish ? 'bible_en_niv' : 'Bible';
+
+  /// 切换经文语言（zh 中文 / en_niv 英文 NIV）并持久化；
+  /// 本地 SQLite 已合并两种语言的表，直接换表查询即可，无需重新下载数据库
+  Future<void> setLang(String value) async {
+    if (value != langZh && value != langEnNiv) return;
+    if (_lang == value) return;
+    _lang = value;
+    await getStorage.writeString(langKey, value);
+    verseNumbers = [];
+    refreshPanelVoList();
+    // 英文 NIV 暂无朗读音频，切换时停止当前播放并取消自动连播订阅
+    if (isEnglish) {
+      _completionSubscription?.cancel();
+      await BiblePlayer.stop();
+    }
+    notifyListeners();
+  }
+
   init() async {
     inited = false;
     try {
+      _lang = await getStorage.readString(langKey) ?? langZh;
       await loadData();
 
       _fontSize = await getStorage.readDouble(fontSizeKey) ?? 24;
@@ -185,9 +228,12 @@ class BibleModel extends ChangeNotifier {
   /// 如果找不到匹配项，则返回null
   static BibleDict? findBibleDictByAnyName(
       List<BibleDict> dictList, String name) {
-    // 优先尝试完全匹配
+    // 优先尝试完全匹配（含英文简称 ShortEnName，支持 "Gen1" 等英文 id 定位）
     final exactMatch = dictList.firstWhereOrNull((dict) =>
-        dict.ShortName == name || dict.FullName == name || dict.PinYin == name);
+        dict.ShortName == name ||
+        dict.FullName == name ||
+        dict.PinYin == name ||
+        dict.ShortEnName == name);
 
     if (exactMatch != null) {
       return exactMatch;
@@ -197,7 +243,8 @@ class BibleModel extends ChangeNotifier {
     final partialMatch = dictList.firstWhereOrNull((dict) =>
         dict.ShortName.contains(name) ||
         dict.FullName.contains(name) ||
-        dict.PinYin.contains(name));
+        dict.PinYin.contains(name) ||
+        (dict.ShortEnName?.contains(name) ?? false));
 
     return partialMatch;
   }
@@ -224,6 +271,13 @@ class BibleModel extends ChangeNotifier {
         .FullName;
   }
 
+  /// 当前书卷的显示名（中文全名 / 英文简称），用于顶栏标题、目录标题、复制引用等
+  String? get volumnDisplayName {
+    if (!mounted) return null;
+    final dict = dictList.firstWhere((element) => element.VolumeSN == volumeSN);
+    return isEnglish ? (dict.ShortEnName ?? dict.FullName) : dict.FullName;
+  }
+
   BibleDict? get currentBibleDict {
     if (!mounted) return null;
     return dictList.firstWhere((element) => element.VolumeSN == volumeSN);
@@ -239,7 +293,7 @@ class BibleModel extends ChangeNotifier {
           volumeSN++;
           value = 1;
         } else {
-          Toast.showToast('最后一节了');
+          Toast.showToast(uiText.lastChapterTip);
           return;
         }
       }
@@ -248,7 +302,7 @@ class BibleModel extends ChangeNotifier {
         if (volumeSN > 1) {
           volumeSN--;
         } else {
-          Toast.showToast('最前面一节了');
+          Toast.showToast(uiText.firstChapterTip);
         }
       }
       _chapterSN = value;
@@ -380,7 +434,21 @@ class BibleModel extends ChangeNotifier {
   Future<void> loadData() async {
     BibleModel.db ??= await BibleModel.loadBibleDb();
     dictList = await api.getBibleDictList();
+    // 按当前语言重建目录分组标题（旧约/新约 或 Old/New Testament）
+    refreshPanelVoList();
     mounted = true;
+  }
+
+  /// 按当前语言重建目录分组（static dictList setter 默认生成中文分组，这里按语言覆盖）
+  void refreshPanelVoList() {
+    biblePanelVoList = [
+      BiblePanelVo(
+          title: uiText.oldTestament,
+          dictList: dictList.where((element) => element.NewOrOld == 0).toList()),
+      BiblePanelVo(
+          title: uiText.newTestament,
+          dictList: dictList.where((element) => element.NewOrOld == 1).toList()),
+    ];
   }
 
   /// 加载本地数据库
@@ -388,7 +456,7 @@ class BibleModel extends ChangeNotifier {
       int VolumeSN, int ChapterSN) async {
     debugPrint('loadLocalDbBibleData: $VolumeSN $ChapterSN');
     List<Map>? list = (await db?.rawQuery(
-            'select * from Bible where VolumeSN = $VolumeSN and ChapterSN = $ChapterSN;'))
+            'select * from $bibleTable where VolumeSN = $VolumeSN and ChapterSN = $ChapterSN;'))
         ?.cast<Map>();
 
     return list?.map<BibleContent>((item) {
@@ -404,9 +472,9 @@ class BibleModel extends ChangeNotifier {
   /// 加载整卷
   Future<List<List<BibleContent>>> loadLocalDbBibleDataVolume(
       int VolumeSN) async {
-    List<Map>? list =
-        (await db?.rawQuery('select * from Bible where VolumeSN = $VolumeSN;'))
-            ?.cast<Map>();
+    List<Map>? list = (await db?.rawQuery(
+            'select * from $bibleTable where VolumeSN = $VolumeSN;'))
+        ?.cast<Map>();
     List<BibleContent>? bibleContentList = list?.map<BibleContent>((item) {
       return BibleContent(
           ID: item['ID'],
@@ -470,6 +538,11 @@ class BibleModel extends ChangeNotifier {
 
   /// 播放当前章音频，并监听播放完成后自动跳转到下一章
   void play() async {
+    // 英文 NIV 暂无朗读音频资源（现有音频为中文和合本），提示并拦截
+    if (isEnglish) {
+      Toast.showToast(uiText.noAudioTip);
+      return;
+    }
     await BiblePlayer.playBible(volumnSNFullName!, chapterSN.toString());
 
     // 重新订阅播放完成事件，确保每播放一次只触发一次自动跳转
@@ -485,7 +558,7 @@ class BibleModel extends ChangeNotifier {
     final isLastChapter = chapterSN >= chapterSNList.length;
     final isLastVolume = volumeSN >= dictList.length;
     if (isLastChapter && isLastVolume) {
-      Toast.showToast('已到最后一章');
+      Toast.showToast(uiText.lastChapterTip);
       return;
     }
 
@@ -499,12 +572,15 @@ class BibleModel extends ChangeNotifier {
     final List<BibleContent>? contents = await bibleContents;
     if (contents != null) {
       for (int i = 0; i < verseNumbers.length; i++) {
-        text +=
-            '（$volumnSNFullName${chapterSN.toString()}：${verseNumbers[i]}）${contents[verseNumbers[i] - 1].Lection.trim()}';
+        final lection = contents[verseNumbers[i] - 1].Lection.trim();
+        // 中文引用格式：（创世记1：1）经文；英文引用格式：(Gen 1:1) verse
+        text += isEnglish
+            ? '($volumnDisplayName $chapterSN:${verseNumbers[i]}) $lection'
+            : '（$volumnSNFullName$chapterSN：${verseNumbers[i]}）$lection';
       }
     }
     Clipboard.setData(ClipboardData(text: text));
-    Toast.showToast('复制成功');
+    Toast.showToast(uiText.copied);
   }
 
   final BibleScrollViewController bibleController = BibleScrollViewController();
@@ -535,7 +611,7 @@ class BibleModel extends ChangeNotifier {
     bookMarkUtil
         .insert(zhangBibleDict, jieBibleDict, verseNumbers.first)
         .then((value) {
-      Toast.showToast('添加成功');
+      Toast.showToast(uiText.bookmarkAdded);
     }).catchError((err) {
       Toast.showToast(err);
     });

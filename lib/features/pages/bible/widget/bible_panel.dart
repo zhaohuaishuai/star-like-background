@@ -46,13 +46,13 @@ class _BiblePanelState extends State<BiblePanel>
             listenable: controller,
             builder: (context, child) {
               if (controller.index == 0) {
-                return const Text('目录');
+                return Text(bibleController.uiText.contents);
               }
               if (controller.index == 1) {
-                return Text('${bibleController.volumnSNFullName}');
+                return Text('${bibleController.volumnDisplayName}');
               }
               return Text(
-                  '${bibleController.volumnSNFullName}${bibleController.chapterSN}');
+                  '${bibleController.volumnDisplayName}${bibleController.chapterSN}');
             }),
         centerTitle: true,
       ),
@@ -93,9 +93,9 @@ class _BiblePanelState extends State<BiblePanel>
   List<Widget> _buildTabs(BuildContext context) {
     BibleModel bibleController = context.watch<BibleModel>();
     List<Widget> tabs = [
-      const Tab(text: '卷'),
-      const Tab(text: '章'),
-      const Tab(text: '节'),
+      Tab(text: bibleController.uiText.tabBook),
+      Tab(text: bibleController.uiText.tabChapter),
+      Tab(text: bibleController.uiText.tabVerse),
     ];
     if (!bibleController.isEndVerse) {
       tabs.removeAt(2);
@@ -191,9 +191,9 @@ class _BibleBookPanelState extends State<BibleVolumeSNPanel> {
                 onChanged: (value) {
                   bibleController.isEndVerse = value;
                 }),
-            const Text('目录到节'),
+            Text(bibleController.uiText.jumpToVerse),
             const Spacer(),
-            const Text('视图'),
+            Text(bibleController.uiText.view),
             IconButton(
                 onPressed: () {
                   bibleController.view = DictViewEnum.grid;
@@ -270,13 +270,17 @@ class _BibleBookPanelState extends State<BibleVolumeSNPanel> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            bibleDict.ShortName,
+                            bibleController.isEnglish
+                                ? (bibleDict.ShortEnName ?? bibleDict.ShortName)
+                                : bibleDict.ShortName,
                             style: const TextStyle(fontSize: 18),
                           ),
-                          Text(
-                            bibleDict.FullName,
-                            style: const TextStyle(fontSize: 12),
-                          ),
+                          // 英文仅有简称（ShortEnName）无全名数据，全名行仅中文模式展示
+                          if (!bibleController.isEnglish)
+                            Text(
+                              bibleDict.FullName,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                         ],
                       ),
                     )),
@@ -325,7 +329,9 @@ class _BibleBookPanelState extends State<BibleVolumeSNPanel> {
                 children: [
                   ListTile(
                     title: Text(
-                      bibleDict.FullName,
+                      bibleController.isEnglish
+                          ? (bibleDict.ShortEnName ?? bibleDict.FullName)
+                          : bibleDict.FullName,
                       style: TextStyle(
                           color: bibleDict.VolumeSN == bibleController.volumeSN
                               ? StarThemeData.primaryColor

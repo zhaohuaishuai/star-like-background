@@ -41,11 +41,21 @@ class _BibleBodyState extends State<BibleBody> {
             },
             icon: const Icon(Icons.arrow_back)),
         title: Text(
-          '${bibleModel.volumnSNFullName ?? '创世纪'} ${bibleModel.chapterSN}',
+          '${bibleModel.volumnDisplayName ?? bibleModel.uiText.defaultBookName} ${bibleModel.chapterSN}',
           style: const TextStyle(fontSize: 12, color: Colors.red),
         ),
         backgroundColor: widget.bgColor,
         actions: [
+          // 中英文切换按钮（zh 中文 / en_niv 英文 NIV）
+          TextButton(
+            onPressed: () {
+              bibleModel.setLang(bibleModel.isEnglish ? 'zh' : 'en_niv');
+            },
+            child: Text(
+              bibleModel.isEnglish ? 'EN' : '中',
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+          ),
           const DrawerButton(),
           BibleFontSize(
             fontSize: bibleModel.fontSize,
