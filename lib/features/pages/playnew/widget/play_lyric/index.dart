@@ -41,15 +41,28 @@ class _LyricWidgetState extends State<LyricWidget> {
   bool isLRC = false;
   LyricsReaderModel? lyricModel;
   var lyricUI = LyricUI();
+
+  /// lrc 是否为有效内容
+  bool get _hasLrc => widget.lrc != null && widget.lrc!.trim().isNotEmpty;
+
+  /// assLyric 是否为有效内容（空字符串不算有值）
+  bool get _hasAssLyric =>
+      widget.assLyric != null && widget.assLyric!.trim().isNotEmpty;
+
   @override
   void initState() {
     super.initState();
     lyricUI = _buildLyricUI(widget.fontSize);
-    if ((widget.lrc != null && widget.lrc!.isNotEmpty) ||
-        widget.assLyric != null) {
+    debugPrint('【歌词组件】init lyric长度=${widget.lyric?.length ?? 0} '
+        'lrc长度=${widget.lrc?.length ?? 0} '
+        'assLyric原始值=${widget.assLyric == null ? 'null' : '"${widget.assLyric}"'}');
+    debugPrint('【歌词组件】lrc原文=\n${widget.lrc}');
+    if (_hasLrc || _hasAssLyric) {
       isLRC = true;
       _initLyricModel();
       initEvent();
+    } else {
+      debugPrint('【歌词组件】无有效 lrc/assLyric，将按纯文本 lyric 展示');
     }
   }
 
@@ -92,16 +105,21 @@ class _LyricWidgetState extends State<LyricWidget> {
   }
 
   _initLyricModel() {
-    if (widget.assLyric != null) {
+    if (_hasAssLyric) {
       lyricUI.highlight = true;
+      debugPrint('【歌词组件】使用 ASS 歌词解析，长度=${widget.assLyric!.length}');
       // 转换ASS歌词为高级歌词
       final result = convertAssToAdvancedLyric(widget.assLyric!);
+      debugPrint('【歌词组件】ASS 转换结果=\n$result');
       lyricModel =
           LyricsModelBuilder.create().bindLyricToMain(result).getModel();
-    } else {
+    } else if (_hasLrc) {
+      debugPrint('【歌词组件】使用 LRC 歌词解析，长度=${widget.lrc!.length}');
       lyricModel = LyricsModelBuilder.create()
           .bindLyricToMain(sortText(widget.lrc!))
           .getModel();
+    } else {
+      debugPrint('【歌词组件】无 lrc 与 assLyric，无法构建时间轴歌词');
     }
   }
 
@@ -114,14 +132,29 @@ class _LyricWidgetState extends State<LyricWidget> {
       setState(() {});
       return;
     }
-    if (widget.lrc != null &&
-        widget.lrc!.isNotEmpty &&
-        oldWidget.lrc != widget.lrc) {
-      isLRC = true;
-      _initLyricModel();
-      refreshLyric();
-      setState(() {});
-
+    // lrc 发生变化：有 lrc 时按时间轴歌词解析，没有则回退纯文本
+    if (oldWidget.lrc != widget.lrc) {
+      if (_hasLrc) {
+        debugPrint('【歌词组件】lrc 变化，重新解析，lrc原文=\n${widget.lrc}');
+        isLRC = true;
+        _initLyricModel();
+        refreshLyric();
+        setState(() {});
+      } else if (!_hasAssLyric) {
+        isLRC = false;
+        setState(() {});
+      }
+      return;
+    }
+    // assLyric 发生变化
+    if (oldWidget.assLyric != widget.assLyric) {
+      if (_hasAssLyric || _hasLrc) {
+        debugPrint('【歌词组件】assLyric 变化，重新解析');
+        isLRC = true;
+        _initLyricModel();
+        refreshLyric();
+        setState(() {});
+      }
       return;
     }
 
@@ -233,10 +266,9 @@ class _LyricWidgetState extends State<LyricWidget> {
     // 存储时间戳和歌词的映射
     List<Map<String, dynamic>> allTimestamps = [];
 
-    // 提取每行中的时间戳和歌词
+    // 提取每行中的时间戳和歌词（同时兼容 [mm:ss.xx] 与 [mm:ss.xxx]）
     for (var line in lines) {
-      // 提取时间戳部分和歌词部分
-      var timePattern = RegExp(r'\[(\d{2}:\d{2}\.\d{2})\]');
+      var timePattern = RegExp(r'\[(\d{1,2}:\d{2}\.\d{2,3})\]');
       var times =
           timePattern.allMatches(line).map((match) => match.group(1)).toList();
       var lyrics = line.replaceAll(timePattern, '').trim();
@@ -245,6 +277,12 @@ class _LyricWidgetState extends State<LyricWidget> {
       for (var time in times) {
         allTimestamps.add({'timestamp': time, 'text': lyrics});
       }
+    }
+
+    debugPrint('【歌词组件】时间轴解析到 ${allTimestamps.length} 行（原文本共 ${lines.length} 行）');
+    if (allTimestamps.isEmpty) {
+      debugPrint('【歌词组件】未解析到时间轴，lrc 可能非标准格式，原文=\n$text');
+      return '[00:00.000]\n';
     }
 
     // 使用毫秒精度进行排序，确保同秒内的多时间戳顺序正确
@@ -267,27 +305,40 @@ class _LyricWidgetState extends State<LyricWidget> {
     return '[00:00.000]\n$sortedLyrics';
   }
 
-  /// 将百分秒格式 [mm:ss.xx] 转换为毫秒格式 [mm:ss.xxx]
-  /// 例如：[00:08.48] → [00:08.480]
+  /// 将 [mm:ss.xx] / [mm:ss.xxx] 统一转换为毫秒格式 [mm:ss.xxx]
+  /// 例如：[00:08.48] → [00:08.480]，[00:08.480] 保持不变
   String _centisecondsToMilliseconds(String timestamp) {
     final parts = timestamp.split('.');
     if (parts.length != 2) return timestamp;
-    // 取前2位百分秒，乘以10转为毫秒
-    final centiseconds = int.parse(parts[1].padRight(2, '0').substring(0, 2));
-    final ms = (centiseconds * 10).toString().padLeft(3, '0');
-    return '${parts[0]}.$ms';
+    final String fraction = parts[1];
+    final int ms;
+    if (fraction.length >= 3) {
+      // 已是毫秒格式，直接取前 3 位
+      ms = int.parse(fraction.substring(0, 3));
+    } else {
+      // 百分秒转为毫秒
+      final centiseconds =
+          int.parse(fraction.padRight(2, '0').substring(0, 2));
+      ms = centiseconds * 10;
+    }
+    return '${parts[0]}.${ms.toString().padLeft(3, '0')}';
   }
 
-  /// 将时间戳 [mm:ss.xx] 解析为毫秒数，用于精确排序
+  /// 将时间戳 [mm:ss.xx] / [mm:ss.xxx] 解析为毫秒数，用于精确排序
   int _parseTimestampToMs(String timestamp) {
     final parts = timestamp.split(':');
     final minutes = int.parse(parts[0]);
     final secParts = parts[1].split('.');
     final seconds = int.parse(secParts[0]);
-    final centiseconds = secParts.length > 1
-        ? int.parse(secParts[1].padRight(2, '0').substring(0, 2))
-        : 0;
-    return (minutes * 60 + seconds) * 1000 + centiseconds * 10;
+    final String fraction = secParts.length > 1 ? secParts[1] : '';
+    final int fractionMs;
+    if (fraction.length >= 3) {
+      fractionMs = int.parse(fraction.substring(0, 3));
+    } else {
+      fractionMs =
+          int.parse(fraction.padRight(2, '0').substring(0, 2)) * 10;
+    }
+    return (minutes * 60 + seconds) * 1000 + fractionMs;
   }
 
   void refreshLyric() {
