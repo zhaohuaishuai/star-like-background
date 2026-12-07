@@ -21,10 +21,32 @@ class BibleText extends StatelessWidget {
 
     Widget text = Align(
       alignment: Alignment.topLeft,
-      child: Text(
-        '${bibleContent.VerseSN} ${bibleContent.Lection.trimLeft()}', 
-        style: TextStyle(decoration:  selected ? TextDecoration.underline:TextDecoration.none),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${bibleContent.VerseSN} ${bibleContent.Lection.trimLeft()}',
+            style: TextStyle(decoration:  selected ? TextDecoration.underline:TextDecoration.none),
+          ),
+          // 中英对照模式：中文下方展示同节英文（小字、次要色、行高收紧），单语模式不渲染
+          if (bibleContent.LectionEn != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                bibleContent.LectionEn!.trim(),
+                style: TextStyle(
+                  fontSize:
+                      (DefaultTextStyle.of(context).style.fontSize ?? 24) * 0.75,
+                  height: 1.6,
+                  color: DefaultTextStyle.of(context)
+                      .style
+                      .color
+                      ?.withOpacity(0.65),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
 
     // 渐显渐隐动画只作用于虚线框图层，文字保持不透明

@@ -59,14 +59,20 @@ class BibleModel extends ChangeNotifier {
   /// 英文 NIV（对应 SQLite bible_en_niv 表）
   static const String langEnNiv = 'en_niv';
 
+  /// 中英对照模式（中文为主，英文按节配对上下对照）
+  static const String langBoth = 'both';
+
   /// 当前经文语言版本
   String _lang = langZh;
 
-  /// 当前经文语言：zh / en_niv
+  /// 当前经文语言：zh / en_niv / both
   String get lang => _lang;
 
   /// 是否英文模式
   bool get isEnglish => _lang == langEnNiv;
+
+  /// 是否中英对照模式
+  bool get isBilingual => _lang == langBoth;
 
   /// 界面写死文案（随经文语言切换）
   BibleUiText get uiText => BibleUiText.byLang(_lang);
@@ -74,10 +80,10 @@ class BibleModel extends ChangeNotifier {
   /// 当前语言对应的 SQLite 经文表名
   String get bibleTable => isEnglish ? 'bible_en_niv' : 'Bible';
 
-  /// 切换经文语言（zh 中文 / en_niv 英文 NIV）并持久化；
+  /// 切换经文语言（zh 中文 / en_niv 英文 NIV / both 中英对照）并持久化；
   /// 本地 SQLite 已合并两种语言的表，直接换表查询即可，无需重新下载数据库
   Future<void> setLang(String value) async {
-    if (value != langZh && value != langEnNiv) return;
+    if (value != langZh && value != langEnNiv && value != langBoth) return;
     if (_lang == value) return;
     _lang = value;
     await getStorage.writeString(langKey, value);
@@ -89,6 +95,14 @@ class BibleModel extends ChangeNotifier {
       await BiblePlayer.stop();
     }
     notifyListeners();
+  }
+
+  /// 三态循环切换经文语言：中 → EN → 中英对照 → 中
+  /// 对照模式以中文为主语言（标题、目录、界面文案均用中文），英文按节附在中文下方
+  Future<void> cycleLang() async {
+    const order = [langZh, langEnNiv, langBoth];
+    final next = order[(order.indexOf(_lang) + 1) % order.length];
+    await setLang(next);
   }
 
   init() async {
@@ -459,13 +473,29 @@ class BibleModel extends ChangeNotifier {
             'select * from $bibleTable where VolumeSN = $VolumeSN and ChapterSN = $ChapterSN;'))
         ?.cast<Map>();
 
+    // 中英对照模式：以中文为主，再查英文表并按节号配对（两版均为 31103 节，节号一一对应）
+    Map<int, String>? enMap;
+    if (isBilingual) {
+      final enList = (await db?.rawQuery(
+              'select * from bible_en_niv where VolumeSN = $VolumeSN and ChapterSN = $ChapterSN;'))
+          ?.cast<Map>();
+      if (enList != null) {
+        enMap = {
+          for (var item in enList)
+            item['VerseSN'] as int: item['Lection'] as String
+        };
+      }
+    }
+
     return list?.map<BibleContent>((item) {
+      final verseSN = item['VerseSN'] as int;
       return BibleContent(
           ID: item['ID'],
           VolumeSN: VolumeSN,
           ChapterSN: ChapterSN,
-          VerseSN: item['VerseSN'],
-          Lection: item['Lection']);
+          VerseSN: verseSN,
+          Lection: item['Lection'],
+          LectionEn: enMap?[verseSN]);
     }).toList();
   }
 
@@ -572,11 +602,21 @@ class BibleModel extends ChangeNotifier {
     final List<BibleContent>? contents = await bibleContents;
     if (contents != null) {
       for (int i = 0; i < verseNumbers.length; i++) {
-        final lection = contents[verseNumbers[i] - 1].Lection.trim();
-        // 中文引用格式：（创世记1：1）经文；英文引用格式：(Gen 1:1) verse
-        text += isEnglish
-            ? '($volumnDisplayName $chapterSN:${verseNumbers[i]}) $lection'
-            : '（$volumnSNFullName$chapterSN：${verseNumbers[i]}）$lection';
+        final verseSN = verseNumbers[i];
+        final lection = contents[verseSN - 1].Lection.trim();
+        if (isEnglish) {
+          // 英文引用格式：(Gen 1:1) verse
+          text += '($volumnDisplayName $chapterSN:$verseSN) $lection';
+        } else {
+          // 中文引用格式：（创世记1：1）经文
+          text += '（$volumnSNFullName$chapterSN：$verseSN）$lection';
+          // 中英对照：中文段落后附英文经文与英文引用
+          final lectionEn = contents[verseSN - 1].LectionEn;
+          if (isBilingual && lectionEn != null) {
+            text +=
+                '\n(${currentBibleDict?.ShortEnName} $chapterSN:$verseSN) ${lectionEn.trim()}';
+          }
+        }
       }
     }
     Clipboard.setData(ClipboardData(text: text));

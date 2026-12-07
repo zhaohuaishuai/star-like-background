@@ -15,7 +15,10 @@ class BibleContent {
  
      final String Lection;
 
-     BibleContent({required this.ID, required this.VolumeSN, required this.ChapterSN, required this.VerseSN, required this.Lection});
+     /// 中英对照模式附加的同节英文经文（单语模式为 null，UI 不渲染英文行）
+     final String? LectionEn;
+
+     BibleContent({required this.ID, required this.VolumeSN, required this.ChapterSN, required this.VerseSN, required this.Lection, this.LectionEn});
 
      factory BibleContent.fromJson(Map<String, dynamic> json) => _$BibleContentFromJson(json);
      Map<String, dynamic> toJson() => _$BibleContentToJson(this);

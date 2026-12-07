@@ -46,13 +46,13 @@ class _BibleBodyState extends State<BibleBody> {
         ),
         backgroundColor: widget.bgColor,
         actions: [
-          // 中英文切换按钮（zh 中文 / en_niv 英文 NIV）
+          // 语言切换按钮（三态循环：中 → EN → 中英对照）
           TextButton(
             onPressed: () {
-              bibleModel.setLang(bibleModel.isEnglish ? 'zh' : 'en_niv');
+              bibleModel.cycleLang();
             },
             child: Text(
-              bibleModel.isEnglish ? 'EN' : '中',
+              bibleModel.isBilingual ? '双语' : (bibleModel.isEnglish ? 'EN' : '中'),
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
