@@ -115,6 +115,19 @@ class CommonGetConnect extends GetConnect {
     return utf8.decode(byteList);
   }
 
+  /// 生成缓存 key：前缀 + 路径 + 排序后的查询参数
+  /// 之前只用了「前缀 + 路径」，带不同 query 的同一路径会命中同一份缓存
+  String _buildCacheKey(String url, Map<String, dynamic>? query) {
+    if (query == null || query.isEmpty) {
+      return cacheKeyPrefix + url;
+    }
+    final List<String> keys = query.keys.map((e) => e.toString()).toList()
+      ..sort();
+    final String queryString =
+        keys.map((key) => '$key=${query[key]}').join('&');
+    return '$cacheKeyPrefix$url?$queryString';
+  }
+
   @override
   Future<Response<T>> get<T>(
     String url, {
@@ -130,12 +143,14 @@ class CommonGetConnect extends GetConnect {
     
     bool isLogin = false,
   }) async {
-    String cacheKey = cacheKeyPrefix + url;
+    String cacheKey = _buildCacheKey(url, query);
     if (isCache) {
       Response<T>? cache = await _readCache(cacheKey: cacheKey);
       if (cache != null) {
+        debugPrint('【缓存命中】GET $cacheKey');
         return cache;
       }
+      debugPrint('【缓存未命中】GET $cacheKey');
     }
 
     if (isLogin) {
@@ -173,12 +188,14 @@ class CommonGetConnect extends GetConnect {
      
     bool isLogin = false,
   }) async {
-    String cacheKey = cacheKeyPrefix + url!;
+    String cacheKey = _buildCacheKey(url!, query);
     if (isCache) {
       Response<T>? cache = await _readCache(cacheKey: cacheKey);
       if (cache != null) {
+        debugPrint('【缓存命中】POST $cacheKey');
         return cache;
       }
+      debugPrint('【缓存未命中】POST $cacheKey');
     }
     if (isLogin) {
       if (!UserService.to.isLogin) {

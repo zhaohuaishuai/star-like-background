@@ -134,8 +134,11 @@ class StarPlayer extends StarPlayerAbstract {
     if (currentIndex == index &&
         this.songList.length == songList.length &&
         hasDuiBi(this.songList, songList)) {
+      debugPrint('【歌曲列表】列表与索引未变化，跳过刷新歌曲详情 index=$index'
+          '（沿用内存中的旧歌曲数据，歌词可能不是最新的）');
       return;
     }
+    debugPrint('【歌曲列表】刷新歌曲详情 index=$index songId=${songList[index].id}');
     this.songList = songList;
     await setCurrentIndex(index);
   }
@@ -143,7 +146,12 @@ class StarPlayer extends StarPlayerAbstract {
   SgbData? get currentSgbData => songList[currentIndex];
 
   Future<Song> getSong() async {
-    return await api.getSgbDetail(currentSgbData!.id);
+    final Song song = await api.getSgbDetail(currentSgbData!.id);
+    debugPrint('【歌曲详情】加载完成 id=${song.id} title=${song.title} '
+        'lyric=${song.dmtUrl.lyric?.length ?? 0} '
+        'lrc=${song.dmtUrl.lrc?.length ?? 0} '
+        'assLyric=${song.dmtUrl.assLyric?.length ?? 0}');
+    return song;
   }
 
   /// 上报"开始播放"（会话未进行中才上报，暂停恢复不重复上报）
