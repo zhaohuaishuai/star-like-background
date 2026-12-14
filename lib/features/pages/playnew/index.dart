@@ -8,6 +8,7 @@ import 'package:m/core/theme/theme_data.dart';
 import 'package:m/features/pages/playnew/controller.dart';
 import 'package:m/features/pages/playnew/widget/lyric_font_size.dart';
 import 'package:m/features/pages/playnew/widget/play_gepu/index.dart';
+import 'package:m/features/pages/playnew/widget/play_musicxml/index.dart';
 import 'package:m/features/pages/playnew/widget/play_lyric/index.dart';
 import 'widget/play_page_view/index.dart';
 
@@ -67,7 +68,15 @@ class PlayNewPage extends GetWidget<PlayNewController> {
                               lrc: controller.lrc,
                               assLyric: controller.assLyric,
                               fontSize: controller.lyricFontSize.value,
-                            ))
+                            )),
+                        // XML谱 作为最后一个页签追加，不影响既有 歌谱/播放/歌词 的索引
+                        if (controller.hasMusicXml)
+                          Obx(() => Center(
+                                child: MusicXmlScoreWidget(
+                                  isShow: controller.currentLyricIndex.value == 3,
+                                  url: controller.musicxmlUrl,
+                                ),
+                              ))
                       ],
                     ))),
           ),
@@ -127,8 +136,8 @@ class PlayNewPage extends GetWidget<PlayNewController> {
               Get.back();
             }),
         const Spacer(),
-        Container(
-            width: 250,
+        Obx(() => Container(
+            width: controller.hasMusicXml ? 320 : 250,
             height: 38,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
@@ -136,8 +145,7 @@ class PlayNewPage extends GetWidget<PlayNewController> {
               borderRadius: BorderRadius.circular(20),
               color: color,
             ),
-            child: Obx(
-              () => Row(
+            child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   TextButton(
@@ -191,6 +199,24 @@ class PlayNewPage extends GetWidget<PlayNewController> {
                       style: style,
                     ),
                   ),
+                  // 有 MusicXML 时才显示 XML谱 页签，位于最后一页（索引 3）
+                  if (controller.hasMusicXml)
+                    TextButton(
+                      style: ButtonStyle(
+                          backgroundColor: controller.currentLyricIndex.value == 3
+                              ? WidgetStateProperty.all(
+                                  Theme.of(context).primaryColor.withOpacity(0.4))
+                              : null),
+                      onPressed: () {
+                        controller.lyricController.animateToPage(3,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeIn);
+                      },
+                      child: Text(
+                        'XML谱',
+                        style: style,
+                      ),
+                    ),
                 ],
               ),
             )),

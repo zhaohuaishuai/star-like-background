@@ -1,0 +1,137 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m/shared/widgets/empty.dart';
+import 'package:m/shared/widgets/loading.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+/// MusicXML 矢量歌谱组件
+///
+/// 通过 WebView 加载 assets/score_viewer（与 H5 共用 OSMD + jpFun 渲染管线），
+/// 支持五线谱/简谱/混排切换与缩放，解决图片歌谱在移动端缩放后看不清的问题。
+/// 查看器由 mobile-ui/web 的 `pnpm run build:score-viewer` 构建产出。
+class MusicXmlScoreWidget extends StatefulWidget {
+  /// MusicXML 文件地址，为空时展示「暂无歌谱」
+  final String? url;
+
+  /// 当前是否可见；不可见时不初始化 WebView，避免后台常驻占用内存
+  final bool isShow;
+
+  const MusicXmlScoreWidget({super.key, this.url, required this.isShow});
+
+  @override
+  State<MusicXmlScoreWidget> createState() => _MusicXmlScoreWidgetState();
+}
+
+class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
+  WebViewController? _controller;
+
+  /// 查看器 HTML 是否加载完成
+  bool _pageReady = false;
+
+  /// 已下载的 MusicXML 文本
+  String? _xmlText;
+
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isShow) _init();
+  }
+
+  @override
+  void didUpdateWidget(MusicXmlScoreWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isShow) return;
+    if (_controller == null) {
+      _init();
+    } else if (oldWidget.url != widget.url) {
+      _downloadXml();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 跟随 App 明暗主题切换查看器配色
+    if (_pageReady) _pushTheme();
+  }
+
+  /// 初始化 WebView 并加载本地查看器页面，同时开始下载 MusicXML
+  Future<void> _init() async {
+    if (widget.url == null || widget.url!.isEmpty) {
+      setState(() => _loading = false);
+      return;
+    }
+    final controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
+        _pageReady = true;
+        _pushToWebView();
+      }));
+    _controller = controller;
+    await controller.loadFlutterAsset('assets/score_viewer/index.html');
+    await _downloadXml();
+  }
+
+  /// 下载 MusicXML 文本（原生网络请求，不受浏览器跨域限制）
+  Future<void> _downloadXml() async {
+    if (widget.url == null || widget.url!.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await Dio().get<String>(widget.url!);
+      _xmlText = res.data;
+      _loading = false;
+      _pushToWebView();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '歌谱加载失败，请稍后重试';
+      });
+    }
+  }
+
+  /// 页面与数据都就绪后，把 XML 文本注入 JS 渲染（jsonEncode 保证字符串转义安全）
+  void _pushToWebView() {
+    final controller = _controller;
+    if (controller == null || !_pageReady || _xmlText == null) return;
+    _pushTheme();
+    controller.runJavaScript('ScoreViewer.load(${jsonEncode(_xmlText)});');
+    if (mounted) setState(() {});
+  }
+
+  /// 同步当前明暗主题到查看器
+  void _pushTheme() {
+    final theme = context.isDarkMode ? 'dark' : 'light';
+    _controller?.runJavaScript('ScoreViewer.setTheme(${jsonEncode(theme)});');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.isShow) return const SizedBox();
+    if (widget.url == null || widget.url!.isEmpty) {
+      return const Center(child: EmptyWidget(size: 60, desc: '暂无歌谱'));
+    }
+    if (_error != null) {
+      return Center(
+        child: Text(_error!, style: TextStyle(color: Colors.white.withOpacity(0.8))),
+      );
+    }
+    final controller = _controller;
+    if (controller == null) return const LoadingWidget(size: 60);
+    return Stack(
+      children: [
+        WebViewWidget(controller: controller),
+        if (_loading || !_pageReady) const Center(child: LoadingWidget(size: 60)),
+      ],
+    );
+  }
+}

@@ -17,6 +17,7 @@ DmtUrl _$DmtUrlFromJson(Map<String, dynamic> json) => DmtUrl(
       enGePuUrl: json['enGePuUrl'] as String?,
       banZouUrl: json['banZouUrl'] as String?,
       assLyric: json['assLyric'] as String?,
+      musicxml: json['musicxml'] as String?,
     );
 
 Map<String, dynamic> _$DmtUrlToJson(DmtUrl instance) => <String, dynamic>{
@@ -30,4 +31,5 @@ Map<String, dynamic> _$DmtUrlToJson(DmtUrl instance) => <String, dynamic>{
       'enGePuUrl': instance.enGePuUrl,
       'banZouUrl': instance.banZouUrl,
       'assLyric': instance.assLyric,
+      'musicxml': instance.musicxml,
     };

@@ -43,6 +43,11 @@ class PlayNewController extends FullLifeCycleController with FullLifeCycleMixin 
   String? get lrc => StarPlayer.to.currentSong.value?.dmtUrl.lrc;
   String? get lyric => StarPlayer.to.currentSong.value?.dmtUrl.lyric;
   String? get gepuUrl => StarPlayer.to.currentSong.value?.dmtUrl.gepuUrl;
+  /// MusicXML 矢量歌谱地址
+  String? get musicxmlUrl => StarPlayer.to.currentSong.value?.dmtUrl.musicxml;
+
+  /// 当前曲目是否有 MusicXML 歌谱，决定是否显示 XML谱 页签
+  bool get hasMusicXml => (musicxmlUrl ?? '').isNotEmpty;
   String? get assLyric => StarPlayer.to.currentSong.value?.dmtUrl.assLyric;
 
 

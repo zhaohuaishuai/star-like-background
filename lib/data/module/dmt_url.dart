@@ -14,6 +14,8 @@ class DmtUrl {
   final String? enGePuUrl;
   final String? banZouUrl;
   final String? assLyric;
+  /// MusicXML 矢量歌谱地址，用于五线谱/简谱/混排渲染
+  final String? musicxml;
   DmtUrl({
     this.id,
     this.adUrl,
@@ -24,7 +26,8 @@ class DmtUrl {
     this.lrc,
     this.enGePuUrl,
     this.banZouUrl,
-    this.assLyric
+    this.assLyric,
+    this.musicxml
   });
 
   factory DmtUrl.fromJson(Map<String, dynamic> json) => _$DmtUrlFromJson(json);

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>歌谱</title>
+  <style>
+    :root {
+      --bg: #ffffff; --fg: #333333; --bar: rgba(255, 255, 255, 0.94);
+      --btn: #f0f0f0; --active: #1976d2; --active-fg: #ffffff;
+    }
+    body.dark {
+      --bg: #121212; --fg: #eeeeee; --bar: rgba(18, 18, 18, 0.94); --btn: #2a2a2a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, "PingFang SC", sans-serif; }
+    #toolbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; background: var(--bar);
+    }
+    #modes button, #zoom-bar button {
+      border: 0; background: var(--btn); color: var(--fg);
+      font-size: 14px; padding: 6px 12px; border-radius: 16px;
+    }
+    #modes button.active { background: var(--active); color: var(--active-fg); }
+    #modes button + button { margin-left: 6px; }
+    #zoom-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+    #zoom-bar button { width: 30px; height: 30px; padding: 0; font-size: 18px; }
+    #score { padding-top: 56px; overflow: auto; height: 100vh; }
+    #wrap { max-width: 680px; margin: 0 auto; padding: 0 8px; }
+    #jianpu svg, #mixed svg { display: block; }
+    #mixed .mixed-staff { margin-top: 6px; }
+    #mixed .mixed-jianpu { margin: 2px 0 12px; }
+    #status {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--fg); font-size: 14px; pointer-events: none;
+    }
+    /* 谱面均为单色黑渲染，深色模式整体反色 */
+    body.dark #score { filter: invert(1); }
+  </style>
+</head>
+<body>
+  <script src="./score_viewer.js"></script>
+</body>
+</html>
