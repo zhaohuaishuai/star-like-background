@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- 不带 Referer：OSS 资源配了 Referer 防盗链白名单，本地/WebView 页面的来源不在白名单内会被 403 -->
+  <meta name="referrer" content="no-referrer" />
   <title>歌谱</title>
+  <!-- 五线谱引擎从私有 CDN 按需加载，提前建连以减少首次切到五线谱时的等待 -->
+  <link rel="preconnect" href="https://oss.top237.top" />
   <style>
     /* 主题变量：--accent 由 Flutter 按 App 主题色注入，其余颜色与 App 明暗主题对齐 */
     :root {
