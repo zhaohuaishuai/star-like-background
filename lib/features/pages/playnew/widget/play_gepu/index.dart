@@ -142,7 +142,7 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
           if ((widget.musicxmlUrl ?? '').isNotEmpty)
             Positioned(
               top: 16,
-              left: 0,
+              left: 16,
               child: TextButton.icon(
                 style: TextButton.styleFrom(
                     backgroundColor: context.isDarkMode
