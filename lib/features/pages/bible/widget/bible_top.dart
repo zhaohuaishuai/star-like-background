@@ -9,17 +9,19 @@ class BibleTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bibleModel = context.watch<BibleModel>();
-    double top = MediaQuery.of(context).padding.top;
-    double bottom = MediaQuery.of(context).padding.bottom;
-    bottom = isShow ? bottom : -kToolbarHeight;
+    // iOS 底部安全区高度（Home 指示条区域），Android 通常为 0
+    final double safeBottom = MediaQuery.of(context).padding.bottom;
+    // 显示时贴住屏幕底边，隐藏时整体移出屏幕（含安全区高度）
+    final double bottom = isShow ? 0 : -(kToolbarHeight + safeBottom);
     return AnimatedPositioned(
-      // top: 0,
       left: 0,
       right: 0,
       bottom: bottom,
       duration: const Duration(milliseconds: 300),
       child: Container(
-          height: kToolbarHeight,
+          // 背景延伸填满底部安全区，避免 iOS 上导航条与屏幕底边之间出现空隙
+          height: kToolbarHeight + safeBottom,
+          padding: EdgeInsets.only(bottom: safeBottom),
           decoration: BoxDecoration(
             color: bgColor,
             boxShadow: [
