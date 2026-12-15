@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:m/core/constants/constants.dart';
 import 'package:m/shared/widgets/empty.dart';
 import 'package:m/shared/widgets/loading.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -69,6 +70,10 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
     }
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      // 查看器工具条内的返回按钮通过该通道回到上一页（页面无 AppBar，省出纵向空间给谱面）
+      ..addJavaScriptChannel(webViewJsLet, onMessageReceived: (JavaScriptMessage message) {
+        if (message.message == WebViewMethodEnum.back.toString()) WebViewMethodEnum.back.call();
+      })
       ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
         _pageReady = true;
         _pushToWebView();
@@ -122,7 +127,7 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
     }
     if (_error != null) {
       return Center(
-        child: Text(_error!, style: TextStyle(color: Colors.white.withOpacity(0.8))),
+        child: Text(_error!, style: TextStyle(color: context.isDarkMode ? Colors.white70 : Colors.black54)),
       );
     }
     final controller = _controller;
