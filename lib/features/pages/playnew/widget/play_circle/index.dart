@@ -135,13 +135,16 @@ class _PlayCircleWidgetState extends State<PlayCircleWidget>
   @override
   Widget build(BuildContext context) {
     final selfSize = widget.size * .76;
+    // 以 390 为基准等比缩放顶部留白与唱臂尺寸：
+    // 横屏唱盘缩小时唱臂不会显得过长，唱盘底部也不会被裁切
+    final double f = math.min(1.0, widget.size / 390.0);
     return SizedBox(
       height: widget.size,
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
           Positioned(
-            top: 60,
+            top: 60 * f,
             child: RotationTransition(
               turns: _animation,
               child: InkWell(
@@ -215,9 +218,9 @@ class _PlayCircleWidgetState extends State<PlayCircleWidget>
             ),
           ),
           Positioned(
-            top: 10,
-            height: 146,
-            width: 10,
+            top: 10 * f,
+            height: 146 * f,
+            width: 10 * f,
             child: Stack(
               // alignment: Alignment.topCenter,
               children: [
@@ -227,15 +230,15 @@ class _PlayCircleWidgetState extends State<PlayCircleWidget>
                   child: Container(
                     decoration: BoxDecoration(
                         color: const Color(0XFFF8F8F8),
-                        borderRadius: BorderRadius.circular(18)),
+                        borderRadius: BorderRadius.circular(18 * f)),
                     child: Align(
                       alignment: const Alignment(0, -.90),
                       child: Container(
                         transformAlignment: Alignment.topCenter,
-                        width: 6,
-                        height: 6,
+                        width: 6 * f,
+                        height: 6 * f,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(9 * f),
                           color: Colors.black,
                         ),
                       ),
