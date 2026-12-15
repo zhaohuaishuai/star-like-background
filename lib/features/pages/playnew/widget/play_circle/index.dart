@@ -13,6 +13,10 @@ class PlayCircle extends StatefulWidget {
   final void Function()? onPressed;
   final bool? pageHide;
   final double size;
+
+  /// 是否在唱盘内部底部显示「呼吸模式」按钮；
+  /// 横屏时唱盘缩小，内部按钮会压到唱盘上，改由外部布局单独放置
+  final bool showBreatheButton;
   const PlayCircle({
     super.key,
     required this.isPlay,
@@ -21,6 +25,7 @@ class PlayCircle extends StatefulWidget {
     this.onPressed,
     this.pageHide,
     this.size = 360.0,
+    this.showBreatheButton = true,
   });
 
   @override
@@ -40,7 +45,8 @@ class _PlayCircleState extends State<PlayCircle> {
     // }
     final size = widget.size;
     return SizedBox(
-      height: size * 1.03,
+      // 内部底部按钮需要额外 3% 高度；按钮外置时（横屏）不需要
+      height: widget.showBreatheButton ? size * 1.03 : size,
       child: Stack(
         alignment: Alignment.topCenter,
         children: [
@@ -55,7 +61,7 @@ class _PlayCircleState extends State<PlayCircle> {
                   onTap: widget.onTap,
                   size: size,
                 ),
-          !widget.breathe
+          !widget.breathe && widget.showBreatheButton
               ? Positioned(
                   // top:0,left:StarThemeData.spacing,
                   bottom: 0,

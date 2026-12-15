@@ -92,9 +92,25 @@ class _PlayPageViewState extends State<PlayPageView>
       child: Row(
         children: [
           Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) =>
-                  _buildCircleContent(constraints),
+            child: Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => _buildCircleContent(
+                        constraints,
+                        showBreatheButton: false),
+                  ),
+                ),
+                // 呼吸模式按钮独立放在唱盘下方，避免小尺寸唱盘时被按钮覆盖
+                if (!widget.breathe)
+                  TextButton(
+                    onPressed: widget.onSwitchBreathe,
+                    child: Text(
+                      '呼吸模式'.tr,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+              ],
             ),
           ),
           SizedBox(width: StarThemeData.spacing * 2),
@@ -217,7 +233,8 @@ class _PlayPageViewState extends State<PlayPageView>
   }
 
   /// 唱盘或伴奏歌词内容：尺寸取可用宽高较小值，横竖屏均不溢出
-  Widget _buildCircleContent(BoxConstraints constraints) {
+  Widget _buildCircleContent(BoxConstraints constraints,
+      {bool showBreatheButton = true}) {
     if (ads.playTarget.value == PlayTargetEnum.banZou) {
       return Obx(() => LyricWidget(
             size: Size(constraints.maxWidth, constraints.maxHeight),
@@ -240,6 +257,7 @@ class _PlayPageViewState extends State<PlayPageView>
               breathe: widget.breathe,
               onPressed: widget.onSwitchBreathe,
               pageHide: widget.pageHide,
+              showBreatheButton: showBreatheButton,
               onTap: () {
                 widget.onTab?.call();
               },
