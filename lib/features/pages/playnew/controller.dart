@@ -1,6 +1,7 @@
  
 import 'package:flutter/cupertino.dart';
- 
+import 'package:flutter/services.dart';
+
 import 'package:get/get.dart';
 
  
@@ -58,6 +59,14 @@ class PlayNewController extends FullLifeCycleController with FullLifeCycleMixin 
   @override
   void onInit() async {
     super.onInit();
+
+    // 播放页允许横屏（方便查看歌谱），其余页面保持全局竖屏锁定
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
 
     // 读取本地存储的歌词字号，保证设置页的修改生效
     final double? savedLyricFontSize = await box.readDouble(LyricUI.lyricFontSizeKey);
@@ -169,5 +178,11 @@ class PlayNewController extends FullLifeCycleController with FullLifeCycleMixin 
     _pageHide.value = false;
   }
 
-
+  @override
+  void onClose() {
+    // 离开播放页时恢复全局竖屏锁定
+    SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+    super.onClose();
+  }
 }

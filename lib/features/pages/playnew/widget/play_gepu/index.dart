@@ -77,29 +77,33 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
     Get.dialog(Dialog(
       insetPadding: const EdgeInsets.all(12),
       backgroundColor: dark ? const Color(0xFF121212) : Colors.white,
-      child: SizedBox(
-        width: double.infinity,
-        height: MediaQuery.of(context).size.height * 0.85,
-        child: Column(children: [
-          SizedBox(
-            height: 44,
-            child: Row(children: [
-              const SizedBox(width: 12),
-              Text('XML谱',
-                  style: TextStyle(color: dark ? Colors.white : Colors.black87)),
-              const Spacer(),
-              IconButton(
-                icon: Icon(Icons.close,
-                    color: dark ? Colors.white : Colors.black54),
-                onPressed: () => Get.back(),
-              ),
-            ]),
-          ),
-          Expanded(
-            child: MusicXmlScoreWidget(isShow: true, url: widget.musicxmlUrl),
-          ),
-        ]),
-      ),
+      // Builder 使弹窗高度依赖当前 MediaQuery，横竖屏切换时自动重算
+      child: Builder(builder: (dialogContext) {
+        return SizedBox(
+          width: double.infinity,
+          height: MediaQuery.of(dialogContext).size.height * 0.85,
+          child: Column(children: [
+            SizedBox(
+              height: 44,
+              child: Row(children: [
+                const SizedBox(width: 12),
+                Text('XML谱',
+                    style:
+                        TextStyle(color: dark ? Colors.white : Colors.black87)),
+                const Spacer(),
+                IconButton(
+                  icon: Icon(Icons.close,
+                      color: dark ? Colors.white : Colors.black54),
+                  onPressed: () => Get.back(),
+                ),
+              ]),
+            ),
+            Expanded(
+              child: MusicXmlScoreWidget(isShow: true, url: widget.musicxmlUrl),
+            ),
+          ]),
+        );
+      }),
     ));
   }
 
