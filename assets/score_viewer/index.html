@@ -36,7 +36,21 @@
       background: var(--bar);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
+      transition: transform 0.22s ease;
     }
+    /* 收起工具条：整条上移隐藏，谱面铺满全屏，只留悬浮的展开按钮 */
+    body.collapsed #toolbar { transform: translateY(-100%); }
+    #collapse { width: 26px; height: 30px; flex: none; font-size: 15px; color: var(--fg-2); }
+    #expand {
+      display: none; position: fixed; z-index: 11;
+      top: calc(var(--safe-top) + 4px); right: 10px;
+      width: 40px; height: 22px; align-items: center; justify-content: center;
+      border-radius: 11px; font-size: 13px; color: var(--fg-2);
+      background: var(--bar); border: 1px solid var(--line);
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    body.collapsed #expand { display: flex; }
     .row { display: flex; align-items: center; gap: 8px; min-height: 36px; }
     /* 返回：图标按钮 */
     #back { display: none; align-items: center; justify-content: center; width: 30px; height: 30px; font-size: 24px; line-height: 1; color: var(--fg-2); }
@@ -112,8 +126,8 @@
     .switch.active { background: var(--accent); }
     .switch.active .knob { transform: translateX(18px); }
 
-    /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步 */
-    #score { padding-top: 88px; overflow: auto; height: 100vh; }
+    /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
+    #score { padding-top: 88px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
     #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px calc(var(--safe-bottom) + 24px); position: relative; }
     #jianpu svg, #mixed svg { display: block; }
     #mixed .mixed-staff { margin-top: 2px; }
