@@ -6,8 +6,8 @@ import 'package:m/features/pages/playnew/widget/play_musicxml/index.dart';
 /// MusicXML 矢量歌谱页面
 ///
 /// 从歌谱页的「XML谱」入口进入，整页承载 WebView 查看器（与 H5 共用渲染管线）。
-/// 页面不放 AppBar，顶部只保留查看器自带的两行紧凑工具条（含返回按钮），
-/// 把纵向空间尽量留给谱面本身。
+/// 页面不放 AppBar、也不套 SafeArea：WebView 铺满全屏，状态栏与底部横条的
+/// 安全区由查看器按 `setInsets` 下发的数值自行留白，避免多出一截空白背景。
 class MusicXmlPage extends StatelessWidget {
   /// MusicXML 文件地址，为空时页面展示「暂无歌谱」
   final String? url;
@@ -20,11 +20,7 @@ class MusicXmlPage extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: context.isDarkMode ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        // 顶部安全区由页面兜住，谱面可一直延伸到屏幕底部
-        body: SafeArea(
-          bottom: false,
-          child: MusicXmlScoreWidget(isShow: true, url: url),
-        ),
+        body: MusicXmlScoreWidget(isShow: true, url: url),
       ),
     );
   }

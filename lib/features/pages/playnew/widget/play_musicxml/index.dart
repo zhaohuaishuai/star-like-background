@@ -59,8 +59,11 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // 跟随 App 明暗主题切换查看器配色
-    if (_pageReady) _pushTheme();
+    // 跟随 App 明暗主题切换查看器配色，横竖屏切换时同步安全区高度
+    if (_pageReady) {
+      _pushTheme();
+      _pushInsets();
+    }
   }
 
   /// 初始化 WebView 并加载本地查看器页面，同时开始下载 MusicXML
@@ -110,8 +113,15 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
     final controller = _controller;
     if (controller == null || !_pageReady || _xmlText == null) return;
     _pushTheme();
+    _pushInsets();
     controller.runJavaScript('ScoreViewer.load(${jsonEncode(_xmlText)});');
     if (mounted) setState(() {});
+  }
+
+  /// 下发状态栏与底部安全区高度，页面全屏承载时由查看器自行留白
+  void _pushInsets() {
+    final padding = MediaQuery.of(context).padding;
+    _controller?.runJavaScript('ScoreViewer.setInsets(${padding.top}, ${padding.bottom});');
   }
 
   /// 同步当前明暗主题与 App 主题色到查看器（主题色用于模式选中态、播放键与高亮描边）
