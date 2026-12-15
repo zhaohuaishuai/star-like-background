@@ -3,7 +3,7 @@ import 'package:m/core/theme/theme_data.dart';
 import 'package:m/core/utils/utils.dart';
 import 'package:m/features/pages/metronome/index.dart';
 import 'package:m/features/pages/metronome/metronome_view.dart';
-import 'package:m/features/pages/playnew/widget/play_musicxml/index.dart';
+import 'package:m/features/pages/musicxml/index.dart';
 import 'package:m/shared/widgets/empty.dart';
 import 'package:m/shared/widgets/loading.dart';
 import 'package:m/shared/widgets/mini_player.dart';
@@ -71,40 +71,9 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
 
   
 
-  /// 打开 MusicXML 矢量歌谱弹窗（五线谱/简谱/混排可切换，支持缩放）
-  void _openMusicXmlDialog(BuildContext context) {
-    final dark = context.isDarkMode;
-    Get.dialog(Dialog(
-      insetPadding: const EdgeInsets.all(12),
-      backgroundColor: dark ? const Color(0xFF121212) : Colors.white,
-      // Builder 使弹窗高度依赖当前 MediaQuery，横竖屏切换时自动重算
-      child: Builder(builder: (dialogContext) {
-        return SizedBox(
-          width: double.infinity,
-          height: MediaQuery.of(dialogContext).size.height * 0.85,
-          child: Column(children: [
-            SizedBox(
-              height: 44,
-              child: Row(children: [
-                const SizedBox(width: 12),
-                Text('XML谱',
-                    style:
-                        TextStyle(color: dark ? Colors.white : Colors.black87)),
-                const Spacer(),
-                IconButton(
-                  icon: Icon(Icons.close,
-                      color: dark ? Colors.white : Colors.black54),
-                  onPressed: () => Get.back(),
-                ),
-              ]),
-            ),
-            Expanded(
-              child: MusicXmlScoreWidget(isShow: true, url: widget.musicxmlUrl),
-            ),
-          ]),
-        );
-      }),
-    ));
+  /// 打开 MusicXML 矢量歌谱页面（五线谱/简谱/混排可切换，支持缩放与播放）
+  void _openMusicXmlPage() {
+    Get.to(() => MusicXmlPage(url: widget.musicxmlUrl));
   }
 
   @override
@@ -179,7 +148,7 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
                     backgroundColor: context.isDarkMode
                         ? Colors.black.withOpacity(0.5)
                         : Colors.white.withOpacity(0.7)),
-                onPressed: () => _openMusicXmlDialog(context),
+                onPressed: () => _openMusicXmlPage(),
                 icon: const Icon(Icons.music_note, size: 18),
                 label: const Text('XML谱'),
               ),
