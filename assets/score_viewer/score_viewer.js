@@ -190,7 +190,7 @@ ${c.map(B=>B()).join(" ")}`:""}`}function oc(L,S={}){if(!L||L.nodeType!==1)throw
         <div id="zoom-bar">
           <button id="zoom-out" aria-label="缩小">−</button><span id="zoom-label">100%</span><button id="zoom-in" aria-label="放大">+</button>
         </div>
-        <button id="collapse" aria-label="收起工具条" title="收起">⌃</button>
+        <button id="collapse" aria-label="收起工具条" title="收起"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       </div>
       <div class="row" id="play-bar">
         <button id="play-toggle" aria-label="播放/暂停" disabled>▶</button>
@@ -220,7 +220,7 @@ ${c.map(B=>B()).join(" ")}`:""}`}function oc(L,S={}){if(!L||L.nodeType!==1)throw
       </div>
     </div>
     <!-- 收起后悬浮在谱面顶端，点按恢复工具条 -->
-    <button id="expand" aria-label="展开工具条" title="展开工具条">⌄</button>
+    <button id="expand" aria-label="展开工具条" title="展开工具条"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div id="score"><div id="wrap">
       <div id="staff"></div><div id="jianpu"></div><div id="mixed"></div>
       <div id="highlight"></div>

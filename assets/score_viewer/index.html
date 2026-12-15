@@ -41,16 +41,25 @@
     }
     /* 收起工具条：整条上移隐藏，谱面铺满全屏，只留悬浮的展开按钮 */
     body.collapsed #toolbar { transform: translateY(-100%); }
-    #collapse { width: 28px; height: 36px; flex: none; font-size: 18px; color: var(--fg-2); }
+    /* 收起：图标用 SVG 箭头，避免 Unicode 箭头字符在不同字体下大小/垂直位置不一致 */
+    #collapse {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 36px; flex: none; color: var(--fg-2);
+    }
+    #collapse svg, #expand svg {
+      width: 20px; height: 20px; display: block;
+      fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+    }
     #expand {
       display: none; position: fixed; z-index: 11;
       top: calc(var(--safe-top) + 6px); right: 12px;
       width: 54px; height: 30px; align-items: center; justify-content: center;
-      border-radius: 15px; font-size: 15px; color: var(--fg-2);
+      border-radius: 15px; color: var(--fg-2);
       background: var(--bar); border: 1px solid var(--line);
       box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
+    #expand svg { width: 18px; height: 18px; }
     body.collapsed #expand { display: flex; }
     /* 第一行分三簇：左侧「返回 + 模式」，右侧「缩放胶囊 + 收起」，中间弹性留白分隔 */
     .row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
@@ -80,22 +89,31 @@
       display: flex; align-items: center; margin-left: auto; flex: none;
       height: 36px; padding: 0 4px; border-radius: 18px; background: var(--surface);
     }
-    #zoom-bar button { width: 30px; height: 32px; font-size: 18px; color: var(--fg); }
+    #zoom-bar button {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 32px; font-size: 18px; line-height: 1; color: var(--fg);
+    }
     #zoom-label { min-width: 36px; text-align: center; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 
     /* 第二行分三簇：左侧「播放 + 停止」，中间进度条，右侧「时间 + 更多」 */
     #play-toggle {
       width: 40px; height: 40px; border-radius: 20px; flex: none;
       background: var(--accent); color: var(--on-accent);
-      font-size: 15px; display: flex; align-items: center; justify-content: center;
+      font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center;
     }
-    #play-stop { width: 34px; height: 44px; flex: none; font-size: 14px; color: var(--fg-2); margin-left: -4px; }
+    #play-stop {
+      display: flex; align-items: center; justify-content: center;
+      width: 34px; height: 44px; flex: none; font-size: 14px; line-height: 1; color: var(--fg-2); margin-left: -4px;
+    }
     #play-progress {
       flex: 1; min-width: 0; height: 22px; margin: 0;
       accent-color: var(--accent); background: transparent;
     }
     #play-time { font-size: 12px; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; margin-right: 4px; }
-    #more { width: 36px; height: 44px; flex: none; font-size: 20px; color: var(--fg-2); }
+    #more {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 44px; flex: none; font-size: 20px; line-height: 1; color: var(--fg-2);
+    }
     #play-error { display: none; font-size: 12px; color: var(--accent); text-align: center; padding-bottom: 4px; }
 
     /* 更多设置：底部面板（速度、节拍器），次要控件不再占用顶栏 */
