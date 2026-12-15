@@ -16,10 +16,11 @@
     body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, "PingFang SC", sans-serif; }
     #toolbar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 10;
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      display: flex; flex-direction: column; gap: 6px;
       padding: 8px 10px; background: var(--bar);
     }
-    #modes button, #zoom-bar button {
+    #toolbar-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #modes button, #zoom-bar button, #play-bar button {
       border: 0; background: var(--btn); color: var(--fg);
       font-size: 14px; padding: 6px 12px; border-radius: 16px;
     }
@@ -27,17 +28,31 @@
     #modes button + button { margin-left: 6px; }
     #zoom-bar { display: flex; align-items: center; gap: 6px; font-size: 12px; }
     #zoom-bar button { width: 30px; height: 30px; padding: 0; font-size: 18px; }
-    #score { padding-top: 56px; overflow: auto; height: 100vh; }
-    #wrap { max-width: 680px; margin: 0 auto; padding: 0 8px; }
+    /* 播放控件行：播放/暂停、停止、进度条、时间 */
+    #play-bar { display: flex; align-items: center; gap: 8px; }
+    #play-bar button { width: 34px; height: 30px; padding: 0; font-size: 13px; flex: none; }
+    #play-bar button:disabled { opacity: 0.4; }
+    #play-progress { flex: 1; min-width: 0; accent-color: var(--active); height: 20px; margin: 0; }
+    #play-time { font-size: 11px; white-space: nowrap; min-width: 76px; text-align: right; }
+    #play-error { display: none; color: #d32f2f; font-size: 11px; text-align: center; }
+    #score { padding-top: 104px; overflow: auto; height: 100vh; }
+    #wrap { max-width: 680px; margin: 0 auto; padding: 0 8px; position: relative; }
     #jianpu svg, #mixed svg { display: block; }
     #mixed .mixed-staff { margin-top: 2px; }
     #mixed .mixed-jianpu { margin: 0 0 8px; }
+    /* 播放时当前小节高亮：半透明蓝色矩形，小节间平滑移动 */
+    #highlight {
+      display: none; position: absolute; z-index: 1; pointer-events: none;
+      background: rgba(25, 118, 210, 0.15); border: 1px solid rgba(25, 118, 210, 0.4);
+      border-radius: 4px;
+      transition: left 0.12s linear, top 0.12s linear, width 0.12s linear, height 0.12s linear;
+    }
     #status {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       color: var(--fg); font-size: 14px; pointer-events: none;
     }
-    /* 谱面均为单色黑渲染，深色模式整体反色 */
-    body.dark #score { filter: invert(1); }
+    /* 谱面均为单色黑渲染，深色模式按容器反色（高亮覆盖层不参与反色） */
+    body.dark #staff, body.dark #jianpu, body.dark #mixed { filter: invert(1); }
   </style>
 </head>
 <body>
