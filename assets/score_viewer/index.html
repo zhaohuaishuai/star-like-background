@@ -35,7 +35,18 @@
     #play-progress { flex: 1; min-width: 0; accent-color: var(--active); height: 20px; margin: 0; }
     #play-time { font-size: 11px; white-space: nowrap; min-width: 76px; text-align: right; }
     #play-error { display: none; color: #d32f2f; font-size: 11px; text-align: center; }
-    #score { padding-top: 104px; overflow: auto; height: 100vh; }
+    /* 播放选项行：速度下拉 + 节拍器开关 */
+    #play-options { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    #play-options select {
+      border: 0; background: var(--btn); color: var(--fg);
+      font-size: 12px; padding: 4px 8px; border-radius: 12px;
+    }
+    #play-options button {
+      border: 0; background: var(--btn); color: var(--fg);
+      font-size: 12px; padding: 5px 12px; border-radius: 14px;
+    }
+    #play-options button.active { background: var(--active); color: var(--active-fg); }
+    #score { padding-top: 136px; overflow: auto; height: 100vh; }
     #wrap { max-width: 680px; margin: 0 auto; padding: 0 8px; position: relative; }
     #jianpu svg, #mixed svg { display: block; }
     #mixed .mixed-staff { margin-top: 2px; }
