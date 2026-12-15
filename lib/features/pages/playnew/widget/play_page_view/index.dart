@@ -87,7 +87,8 @@ class _PlayPageViewState extends State<PlayPageView>
   /// 横屏：左侧唱盘/伴奏歌词，右侧歌曲信息与全部控制项，功能与竖屏一致
   Widget _buildLandscape(BuildContext context, Color iconColor) {
     return Padding(
-      padding: EdgeInsets.all(StarThemeData.spacing),
+      padding: EdgeInsets.symmetric(
+          horizontal: StarThemeData.spacing, vertical: 4),
       child: Row(
         children: [
           Expanded(
@@ -103,7 +104,7 @@ class _PlayPageViewState extends State<PlayPageView>
               children: [
                 _buildTargetSwitch(),
                 _favoriteBuilder(iconColor),
-                _buildProgress(),
+                _buildProgress(compact: true),
                 _buildBottom(context, iconColor, compact: true),
               ],
             ),
@@ -142,8 +143,8 @@ class _PlayPageViewState extends State<PlayPageView>
         : const SizedBox();
   }
 
-  /// 进度条与当前/总时长显示
-  Widget _buildProgress() {
+  /// 进度条与当前/总时长显示，compact 时压缩滑杆高度适配横屏
+  Widget _buildProgress({bool compact = false}) {
     return StreamBuilder<Duration?>(
         stream: ads.durationStream,
         builder: (context, snapshot) {
@@ -160,28 +161,32 @@ class _PlayPageViewState extends State<PlayPageView>
               // position 转成 00:00:00 格式
               String positionStr = position.toString().split('.')[0];
               String durationStr = duration.toString().split('.')[0];
+              final Widget slider = Slider(
+                value: position.inMilliseconds.toDouble(),
+                min: 0,
+                max: duration.inMilliseconds.toDouble(),
+                onChanged: (value) {
+                  ads.seek(Duration(milliseconds: value.toInt()));
+                },
+                onChangeStart: (value) {
+                  oldIsPlaying = ads.playing;
+                  ads.pause();
+                },
+                onChangeEnd: (value) {
+                  if (oldIsPlaying) {
+                    ads.play();
+                  }
+                },
+              );
               return Column(
                 children: [
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Slider(
-                      value: position.inMilliseconds.toDouble(),
-                      min: 0,
-                      max: duration.inMilliseconds.toDouble(),
-                      onChanged: (value) {
-                        ads.seek(Duration(milliseconds: value.toInt()));
-                      },
-                      onChangeStart: (value) {
-                        oldIsPlaying = ads.playing;
-                        ads.pause();
-                      },
-                      onChangeEnd: (value) {
-                        if (oldIsPlaying) {
-                          ads.play();
-                        }
-                      },
-                    ),
+                    // Slider 默认占 48px 高，横屏压缩到 28px
+                    child: compact
+                        ? SizedBox(height: 28, child: slider)
+                        : slider,
                   ),
                   Padding(
                     padding: EdgeInsets.symmetric(
@@ -352,6 +357,14 @@ class _PlayPageViewState extends State<PlayPageView>
     final double playSize = compact ? 60 : 84;
     final double listSize = compact ? 28 : 32;
     final double toolSize = compact ? 24 : 30;
+    // 横屏去掉 IconButton 默认 8px 内边距与 48px 最小约束，压缩行高
+    final EdgeInsetsGeometry btnPadding =
+        compact ? EdgeInsets.zero : const EdgeInsets.all(8);
+    final BoxConstraints btnConstraints = compact
+        ? const BoxConstraints()
+        : const BoxConstraints(minWidth: 48, minHeight: 48);
+    final EdgeInsetsGeometry toolPadding =
+        compact ? const EdgeInsets.all(4) : const EdgeInsets.all(8);
     return StreamBuilder<bool>(
       stream: ads.playingStream,
       builder: (context, snapshot) {
@@ -362,6 +375,12 @@ class _PlayPageViewState extends State<PlayPageView>
         String? enGePuUrl = ads.currentSong.value?.dmtUrl.enGePuUrl;
         bool isAd = adUrl != null && adUrl.isNotEmpty;
         Widget enPuWidget = TextButton.icon(
+            style: compact
+                ? TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+                : null,
             label: Text(
               'En谱',
               style: TextStyle(color: iconColor, fontSize: compact ? 14 : 16),
@@ -371,6 +390,8 @@ class _PlayPageViewState extends State<PlayPageView>
             });
         List<Widget> bottomWidget = [
           IconButton(
+            padding: toolPadding,
+            constraints: btnConstraints,
             icon: Icon(
               Icons.playlist_add,
               size: toolSize,
@@ -393,7 +414,9 @@ class _PlayPageViewState extends State<PlayPageView>
                 StarPlayer.to.shareAudioFile(
                     title: '下载文件:${ads.currentSong.value!.fullTitle}');
               },
-              icon: Icon(Icons.download, size: 30, color: iconColor)),
+              padding: toolPadding,
+              constraints: btnConstraints,
+              icon: Icon(Icons.download, size: toolSize, color: iconColor)),
           IconButton(
               onPressed: () async {
                 if (ads.currentSong.value == null) {
@@ -402,8 +425,12 @@ class _PlayPageViewState extends State<PlayPageView>
                 await Utils.copyText(ads.currentSong.value!.dmtUrl.lyric ?? '');
                 Toast.showToast('歌词复制成功');
               },
-              icon: Icon(Icons.copy, size: 30, color: iconColor)),
+              padding: toolPadding,
+              constraints: btnConstraints,
+              icon: Icon(Icons.copy, size: toolSize, color: iconColor)),
           IconButton(
+            padding: toolPadding,
+            constraints: btnConstraints,
             icon: Icon(
               Icons.search,
               size: toolSize,
@@ -418,7 +445,9 @@ class _PlayPageViewState extends State<PlayPageView>
               onPressed: () {
                 _showSleepTimerDialog();
               },
-              icon: Icon(Icons.timer_outlined, size: 30, color: iconColor)),
+              padding: toolPadding,
+              constraints: btnConstraints,
+              icon: Icon(Icons.timer_outlined, size: toolSize, color: iconColor)),
         ];
 
         if (enGePuUrl != null && enGePuUrl.isNotEmpty) {
@@ -435,6 +464,8 @@ class _PlayPageViewState extends State<PlayPageView>
                     () {
                       IconData iconData = ads.playMode.value.icon;
                       return IconButton(
+                          padding: btnPadding,
+                          constraints: btnConstraints,
                           onPressed: () {
                             ads.changePlayMode();
                           },
@@ -445,12 +476,16 @@ class _PlayPageViewState extends State<PlayPageView>
                     },
                   ),
                   IconButton(
+                      padding: btnPadding,
+                      constraints: btnConstraints,
                       onPressed: () {
                         ads.previous();
                       },
                       icon: Icon(Icons.skip_previous_rounded,
                           color: iconColor, size: prevNextSize)),
                   IconButton(
+                      padding: btnPadding,
+                      constraints: btnConstraints,
                       onPressed: () {
                         if (!isAd) {
                           return;
@@ -470,12 +505,16 @@ class _PlayPageViewState extends State<PlayPageView>
                           color: iconColor,
                           size: playSize)),
                   IconButton(
+                      padding: btnPadding,
+                      constraints: btnConstraints,
                       onPressed: () {
                         ads.next();
                       },
                       icon: Icon(Icons.skip_next_rounded,
                           color: iconColor, size: prevNextSize)),
                   IconButton(
+                      padding: btnPadding,
+                      constraints: btnConstraints,
                       onPressed: () {
                         ads.showBottomSheet();
                       },
