@@ -41,7 +41,7 @@
     }
     /* 收起工具条：整条上移隐藏，谱面铺满全屏，只留悬浮的展开按钮 */
     body.collapsed #toolbar { transform: translateY(-100%); }
-    #collapse { width: 32px; height: 44px; flex: none; font-size: 17px; color: var(--fg-2); }
+    #collapse { width: 28px; height: 36px; flex: none; font-size: 18px; color: var(--fg-2); }
     #expand {
       display: none; position: fixed; z-index: 11;
       top: calc(var(--safe-top) + 6px); right: 12px;
@@ -52,6 +52,7 @@
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     }
     body.collapsed #expand { display: flex; }
+    /* 第一行分三簇：左侧「返回 + 模式」，右侧「缩放胶囊 + 收起」，中间弹性留白分隔 */
     .row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
     /* 返回：图标按钮 */
     #back { display: none; align-items: center; justify-content: center; width: 36px; height: 44px; font-size: 26px; line-height: 1; color: var(--fg-2); }
@@ -69,23 +70,31 @@
       #modes button.active::after { left: 4px; right: 4px; }
       #zoom-label { min-width: 32px; }
     }
-    /* 缩放：减号 / 百分比 / 加号，居右 */
-    #zoom-bar { display: flex; align-items: center; margin-left: auto; flex: none; }
-    #zoom-bar button { width: 32px; height: 44px; font-size: 20px; color: var(--fg-2); }
-    #zoom-label { min-width: 36px; text-align: center; font-size: 13px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+    /* 极窄屏（320px）：只留缩放按钮，百分比文字让位，保证「收起」不被挤出屏幕 */
+    @media (max-width: 339px) {
+      #zoom-bar { padding: 0 2px; }
+      #zoom-label { display: none; }
+    }
+    /* 缩放：作为一枚圆角胶囊整体靠右，与「收起」组成右侧操作簇 */
+    #zoom-bar {
+      display: flex; align-items: center; margin-left: auto; flex: none;
+      height: 36px; padding: 0 4px; border-radius: 18px; background: var(--surface);
+    }
+    #zoom-bar button { width: 30px; height: 32px; font-size: 18px; color: var(--fg); }
+    #zoom-label { min-width: 36px; text-align: center; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 
-    /* 播放行：主题色圆形播放键 + 停止 + 进度条 + 时间 + 更多 */
+    /* 第二行分三簇：左侧「播放 + 停止」，中间进度条，右侧「时间 + 更多」 */
     #play-toggle {
       width: 40px; height: 40px; border-radius: 20px; flex: none;
       background: var(--accent); color: var(--on-accent);
       font-size: 15px; display: flex; align-items: center; justify-content: center;
     }
-    #play-stop { width: 36px; height: 44px; flex: none; font-size: 14px; color: var(--fg-2); }
+    #play-stop { width: 34px; height: 44px; flex: none; font-size: 14px; color: var(--fg-2); margin-left: -4px; }
     #play-progress {
       flex: 1; min-width: 0; height: 22px; margin: 0;
       accent-color: var(--accent); background: transparent;
     }
-    #play-time { font-size: 12px; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #play-time { font-size: 12px; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; margin-right: 4px; }
     #more { width: 36px; height: 44px; flex: none; font-size: 20px; color: var(--fg-2); }
     #play-error { display: none; font-size: 12px; color: var(--accent); text-align: center; padding-bottom: 4px; }
 
