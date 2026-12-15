@@ -57,147 +57,193 @@ class _PlayPageViewState extends State<PlayPageView>
     Color iconColor = !context.isDarkMode
         ? Colors.black.withOpacity(0.6)
         : Colors.white.withOpacity(0.6);
+    // 横屏改用左右分栏布局，避免竖屏的纵向堆叠在矮屏下溢出
+    final bool isLandscape =
+        MediaQuery.of(context).size.width > MediaQuery.of(context).size.height;
     return Container(
         padding: EdgeInsets.only(bottom: StarThemeData.spacing),
         child: Container(
           alignment: Alignment.center,
-          // decoration: BoxDecoration( color: Colors.black.withOpacity(0.1)),
-          child: Obx(() => Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  ads.currentSong.value?.dmtUrl.banZouUrl != ''
-                      ? CupertinoSegmentedControl(
-                          unselectedColor: Colors.white,
-                          selectedColor: StarThemeData.primaryColor,
-                          borderColor: Colors.transparent,
-                          padding: EdgeInsets.symmetric(
-                              horizontal: StarThemeData.spacing),
-                          groupValue: ads.playTarget.value.index,
-                          children: {
-                            PlayTargetEnum.yuanChang.index: Padding(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: StarThemeData.spacing),
-                              child: const Text('原唱'),
-                            ),
-                            PlayTargetEnum.banZou.index: Padding(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: StarThemeData.spacing),
-                              child: const Text('伴奏'),
-                            ),
-                          },
-                          onValueChanged: (value) {
-                            ads.playTarget.value = PlayTargetEnum.values[value];
-                            ads.switchPlayTarget(ads.playTarget.value);
-                          })
-                      : const SizedBox(),
-
-                  _buildCircle(),
-                  // Expanded(child: Container()),
-                  _favoriteBuilder(iconColor),
-                  // Padding(padding: EdgeInsets.only(top: StarThemeData.spacing)),
-                  StreamBuilder<Duration?>(
-                      stream: ads.durationStream,
-                      builder: (context, snapshot) {
-                        return StreamBuilder(
-                          stream: ads.positionStream,
-                          builder: (context, snapshot) {
-                            if (snapshot.hasError || snapshot.data == null) {
-                              return Container();
-                            }
-
-                            final position = snapshot.data ?? Duration.zero;
-                            final duration = ads.duration ?? Duration.zero;
-
-                            // position 转成 00:00:00 格式
-                            String positionStr =
-                                position.toString().split('.')[0];
-                            String durationStr =
-                                duration.toString().split('.')[0];
-                            return Column(
-                              children: [
-                                Container(
-                                  width: double.infinity,
-                                  padding:
-                                      const EdgeInsets.symmetric(horizontal: 4),
-                                  child: Slider(
-                                    value: position.inMilliseconds.toDouble(),
-                                    min: 0,
-                                    max: duration.inMilliseconds.toDouble(),
-                                    onChanged: (value) {
-                                      ads.seek(Duration(
-                                          milliseconds: value.toInt()));
-                                    },
-                                    onChangeStart: (value) {
-                                      oldIsPlaying = ads.playing;
-                                      ads.pause();
-                                    },
-                                    onChangeEnd: (value) {
-                                      if (oldIsPlaying) {
-                                        ads.play();
-                                      }
-                                    },
-                                  ),
-                                ),
-                                Padding(
-                                  padding: EdgeInsets.symmetric(
-                                      horizontal: StarThemeData.spacing * 2),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        positionStr,
-                                      ),
-                                      Text(durationStr),
-                                    ],
-                                  ),
-                                )
-                              ],
-                            );
-                          },
-                        );
-                      }),
-                  _buildBottom(context, iconColor),
-                ],
-              )),
+          child: Obx(() => isLandscape
+              ? _buildLandscape(context, iconColor)
+              : _buildPortrait(context, iconColor)),
         ));
+  }
+
+  /// 竖屏：纵向布局，唱盘占据剩余高度
+  Widget _buildPortrait(BuildContext context, Color iconColor) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        _buildTargetSwitch(),
+        _buildCircle(),
+        _favoriteBuilder(iconColor),
+        _buildProgress(),
+        _buildBottom(context, iconColor),
+      ],
+    );
+  }
+
+  /// 横屏：左侧唱盘/伴奏歌词，右侧歌曲信息与全部控制项，功能与竖屏一致
+  Widget _buildLandscape(BuildContext context, Color iconColor) {
+    return Padding(
+      padding: EdgeInsets.all(StarThemeData.spacing),
+      child: Row(
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) =>
+                  _buildCircleContent(constraints),
+            ),
+          ),
+          SizedBox(width: StarThemeData.spacing * 2),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildTargetSwitch(),
+                _favoriteBuilder(iconColor),
+                _buildProgress(),
+                _buildBottom(context, iconColor, compact: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 原唱/伴奏切换（仅有伴奏音源时显示）
+  Widget _buildTargetSwitch() {
+    return ads.currentSong.value?.dmtUrl.banZouUrl != ''
+        ? CupertinoSegmentedControl(
+            unselectedColor: Colors.white,
+            selectedColor: StarThemeData.primaryColor,
+            borderColor: Colors.transparent,
+            padding:
+                EdgeInsets.symmetric(horizontal: StarThemeData.spacing),
+            groupValue: ads.playTarget.value.index,
+            children: {
+              PlayTargetEnum.yuanChang.index: Padding(
+                padding:
+                    EdgeInsets.symmetric(horizontal: StarThemeData.spacing),
+                child: const Text('原唱'),
+              ),
+              PlayTargetEnum.banZou.index: Padding(
+                padding:
+                    EdgeInsets.symmetric(horizontal: StarThemeData.spacing),
+                child: const Text('伴奏'),
+              ),
+            },
+            onValueChanged: (value) {
+              ads.playTarget.value = PlayTargetEnum.values[value];
+              ads.switchPlayTarget(ads.playTarget.value);
+            })
+        : const SizedBox();
+  }
+
+  /// 进度条与当前/总时长显示
+  Widget _buildProgress() {
+    return StreamBuilder<Duration?>(
+        stream: ads.durationStream,
+        builder: (context, snapshot) {
+          return StreamBuilder(
+            stream: ads.positionStream,
+            builder: (context, snapshot) {
+              if (snapshot.hasError || snapshot.data == null) {
+                return Container();
+              }
+
+              final position = snapshot.data ?? Duration.zero;
+              final duration = ads.duration ?? Duration.zero;
+
+              // position 转成 00:00:00 格式
+              String positionStr = position.toString().split('.')[0];
+              String durationStr = duration.toString().split('.')[0];
+              return Column(
+                children: [
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Slider(
+                      value: position.inMilliseconds.toDouble(),
+                      min: 0,
+                      max: duration.inMilliseconds.toDouble(),
+                      onChanged: (value) {
+                        ads.seek(Duration(milliseconds: value.toInt()));
+                      },
+                      onChangeStart: (value) {
+                        oldIsPlaying = ads.playing;
+                        ads.pause();
+                      },
+                      onChangeEnd: (value) {
+                        if (oldIsPlaying) {
+                          ads.play();
+                        }
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                        horizontal: StarThemeData.spacing * 2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          positionStr,
+                        ),
+                        Text(durationStr),
+                      ],
+                    ),
+                  )
+                ],
+              );
+            },
+          );
+        });
   }
 
   Widget _buildCircle() {
     return Expanded(
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (ads.playTarget.value == PlayTargetEnum.banZou) {
-            return Obx(() => LyricWidget(
-                  size: Size(constraints.maxWidth, constraints.maxHeight),
-                  lyric: ads.currentSong.value?.dmtUrl.lyric,
-                  lrc: ads.currentSong.value?.dmtUrl.lrc,
-                  assLyric: ads.currentSong.value?.dmtUrl.assLyric,
-                  fontSize: playNewController.lyricFontSize.value,
-                ));
-          }
-
-          return StreamBuilder<bool>(
-            stream: ads.playingStream,
-            builder: (context, snapshot) {
-              if (snapshot.data != null) {
-                final height = math.min(constraints.maxWidth, 420.0);
-                return PlayCircle(
-                  size: height,
-                  breathe: widget.breathe,
-                  onPressed: widget.onSwitchBreathe,
-                  pageHide: widget.pageHide,
-                  onTap: () {
-                    widget.onTab?.call();
-                  },
-                  isPlay: snapshot.data ?? false,
-                );
-              }
-              return const SizedBox();
-            },
-          );
-        },
+        builder: (context, constraints) => _buildCircleContent(constraints),
       ),
+    );
+  }
+
+  /// 唱盘或伴奏歌词内容：尺寸取可用宽高较小值，横竖屏均不溢出
+  Widget _buildCircleContent(BoxConstraints constraints) {
+    if (ads.playTarget.value == PlayTargetEnum.banZou) {
+      return Obx(() => LyricWidget(
+            size: Size(constraints.maxWidth, constraints.maxHeight),
+            lyric: ads.currentSong.value?.dmtUrl.lyric,
+            lrc: ads.currentSong.value?.dmtUrl.lrc,
+            assLyric: ads.currentSong.value?.dmtUrl.assLyric,
+            fontSize: playNewController.lyricFontSize.value,
+          ));
+    }
+
+    return StreamBuilder<bool>(
+      stream: ads.playingStream,
+      builder: (context, snapshot) {
+        if (snapshot.data != null) {
+          final double size = math.min(
+              math.min(constraints.maxWidth, constraints.maxHeight), 420.0);
+          return Center(
+            child: PlayCircle(
+              size: size,
+              breathe: widget.breathe,
+              onPressed: widget.onSwitchBreathe,
+              pageHide: widget.pageHide,
+              onTap: () {
+                widget.onTab?.call();
+              },
+              isPlay: snapshot.data ?? false,
+            ),
+          );
+        }
+        return const SizedBox();
+      },
     );
   }
 
@@ -228,44 +274,49 @@ class _PlayPageViewState extends State<PlayPageView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  SizedBox(
-                    width: 240,
-                    child: Text(
-                      ads.currentSong.value?.fullTitle ?? '',
-                      softWrap: true,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
+          // Expanded 使标题区宽度有界，横屏窄栏下标题可收缩不溢出
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 240),
+                        child: Text(
+                          ads.currentSong.value?.fullTitle ?? '',
+                          softWrap: true,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 20, fontWeight: FontWeight.bold),
+                        ),
+                      ),
                     ),
-                  ),
-                  isThereNoDataUsageRequired
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 4, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.withOpacity(0.6),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text('免流量'.tr,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.white,
-                              )),
-                        )
-                      : Container(),
-                ],
-              ),
-              Text(
-                ads.currentSong.value?.shijiname ?? '',
-              ),
-            ],
+                    isThereNoDataUsageRequired
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.withOpacity(0.6),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text('免流量'.tr,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                )),
+                          )
+                        : Container(),
+                  ],
+                ),
+                Text(
+                  ads.currentSong.value?.shijiname ?? '',
+                ),
+              ],
+            ),
           ),
           IconButton(
               onPressed: () async {
@@ -293,7 +344,14 @@ class _PlayPageViewState extends State<PlayPageView>
     );
   }
 
-  StreamBuilder _buildBottom(BuildContext context, Color iconColor) {
+  StreamBuilder _buildBottom(BuildContext context, Color iconColor,
+      {bool compact = false}) {
+    // 横屏紧凑尺寸，保证两行控制项在矮屏内完整显示
+    final double modeSize = compact ? 24 : 28;
+    final double prevNextSize = compact ? 44 : 64;
+    final double playSize = compact ? 60 : 84;
+    final double listSize = compact ? 28 : 32;
+    final double toolSize = compact ? 24 : 30;
     return StreamBuilder<bool>(
       stream: ads.playingStream,
       builder: (context, snapshot) {
@@ -306,7 +364,7 @@ class _PlayPageViewState extends State<PlayPageView>
         Widget enPuWidget = TextButton.icon(
             label: Text(
               'En谱',
-              style: TextStyle(color: iconColor, fontSize: 16),
+              style: TextStyle(color: iconColor, fontSize: compact ? 14 : 16),
             ),
             onPressed: () {
               Get.to(PlayGePuWidget(isShow: true, url: enGePuUrl));
@@ -315,7 +373,7 @@ class _PlayPageViewState extends State<PlayPageView>
           IconButton(
             icon: Icon(
               Icons.playlist_add,
-              size: 30,
+              size: toolSize,
               color: iconColor,
             ),
             onPressed: () {
@@ -348,7 +406,7 @@ class _PlayPageViewState extends State<PlayPageView>
           IconButton(
             icon: Icon(
               Icons.search,
-              size: 30,
+              size: toolSize,
               color: iconColor,
             ),
             onPressed: () {
@@ -383,7 +441,7 @@ class _PlayPageViewState extends State<PlayPageView>
                           icon: Icon(iconData,
                               // IconUtil.wuXiang,
                               color: iconColor,
-                              size: 28));
+                              size: modeSize));
                     },
                   ),
                   IconButton(
@@ -391,7 +449,7 @@ class _PlayPageViewState extends State<PlayPageView>
                         ads.previous();
                       },
                       icon: Icon(Icons.skip_previous_rounded,
-                          color: iconColor, size: 64)),
+                          color: iconColor, size: prevNextSize)),
                   IconButton(
                       onPressed: () {
                         if (!isAd) {
@@ -410,19 +468,20 @@ class _PlayPageViewState extends State<PlayPageView>
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
                           color: iconColor,
-                          size: 84)),
+                          size: playSize)),
                   IconButton(
                       onPressed: () {
                         ads.next();
                       },
                       icon: Icon(Icons.skip_next_rounded,
-                          color: iconColor, size: 64)),
+                          color: iconColor, size: prevNextSize)),
                   IconButton(
                       onPressed: () {
                         ads.showBottomSheet();
                       },
                       icon:
-                          Icon(Icons.playlist_play, color: iconColor, size: 32))
+                          Icon(Icons.playlist_play,
+                              color: iconColor, size: listSize))
                 ],
               ),
               Row(
