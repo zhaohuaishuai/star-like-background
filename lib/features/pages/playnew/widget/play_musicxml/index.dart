@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:m/core/constants/constants.dart';
+import 'package:m/core/theme/theme_data.dart';
 import 'package:m/shared/widgets/empty.dart';
 import 'package:m/shared/widgets/loading.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -113,10 +114,11 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
     if (mounted) setState(() {});
   }
 
-  /// 同步当前明暗主题到查看器
+  /// 同步当前明暗主题与 App 主题色到查看器（主题色用于模式选中态、播放键与高亮描边）
   void _pushTheme() {
     final theme = context.isDarkMode ? 'dark' : 'light';
-    _controller?.runJavaScript('ScoreViewer.setTheme(${jsonEncode(theme)});');
+    final accent = '#${StarThemeData.primaryColor.value.toRadixString(16).padLeft(8, '0').substring(2)}';
+    _controller?.runJavaScript('ScoreViewer.setTheme(${jsonEncode(theme)}, ${jsonEncode(accent)});');
   }
 
   @override

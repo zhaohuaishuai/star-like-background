@@ -5,66 +5,127 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>歌谱</title>
   <style>
+    /* 主题变量：--accent 由 Flutter 按 App 主题色注入，其余颜色与 App 明暗主题对齐 */
     :root {
-      --bg: #ffffff; --fg: #333333; --bar: rgba(255, 255, 255, 0.94);
-      --btn: #f0f0f0; --active: #1976d2; --active-fg: #ffffff;
+      --bg: #f4f7fa; --fg: #1d2129; --fg-2: rgba(29, 33, 41, 0.5);
+      --line: rgba(0, 0, 0, 0.06); --bar: rgba(244, 247, 250, 0.92);
+      --surface: rgba(0, 0, 0, 0.045); --accent: #f44336; --on-accent: #ffffff;
     }
     body.dark {
-      --bg: #121212; --fg: #eeeeee; --bar: rgba(18, 18, 18, 0.94); --btn: #2a2a2a;
+      --bg: #121212; --fg: #ececec; --fg-2: rgba(236, 236, 236, 0.55);
+      --line: rgba(255, 255, 255, 0.1); --bar: rgba(18, 18, 18, 0.92);
+      --surface: rgba(255, 255, 255, 0.07);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body { margin: 0; background: var(--bg); color: var(--fg); font-family: -apple-system, "PingFang SC", sans-serif; }
-    /* 工具条：两行紧凑布局（模式+缩放 / 播放+速度+节拍器），安全区内边距避免被刘海遮挡 */
+    body {
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+    button:disabled { opacity: 0.35; }
+    button:active { opacity: 0.6; }
+
+    /* 顶栏：两行（返回+模式+缩放 / 播放+进度+更多），半透明毛玻璃 + 细分割线 */
     #toolbar {
       position: fixed; top: 0; left: 0; right: 0; z-index: 10;
-      display: flex; flex-direction: column; gap: 4px;
-      padding: calc(env(safe-area-inset-top, 0px) + 4px) 8px 6px;
+      display: flex; flex-direction: column;
+      padding: calc(env(safe-area-inset-top, 0px) + 2px) 10px 2px;
       background: var(--bar);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--line);
     }
-    .toolbar-row { display: flex; align-items: center; gap: 6px; }
-    #modes { display: flex; gap: 4px; }
-    #modes button, #zoom-bar button, #play-bar button, #back {
-      border: 0; background: var(--btn); color: var(--fg);
-      font-size: 12px; padding: 4px 9px; border-radius: 12px; line-height: 1.2;
+    .row { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+    /* 返回：图标按钮 */
+    #back { display: none; align-items: center; justify-content: center; width: 30px; height: 30px; font-size: 24px; line-height: 1; color: var(--fg-2); }
+    /* 记谱模式：文字 + 主题色下划线，替代原来的灰色胶囊 */
+    #modes { display: flex; align-items: stretch; gap: 2px; }
+    #modes button { position: relative; padding: 6px 8px; font-size: 13px; color: var(--fg-2); }
+    #modes button.active { color: var(--fg); font-weight: 600; }
+    #modes button.active::after {
+      content: ""; position: absolute; left: 8px; right: 8px; bottom: -3px;
+      height: 2.5px; border-radius: 2px; background: var(--accent);
     }
-    #modes button.active, #play-bar button.active { background: var(--active); color: var(--active-fg); }
-    /* 返回按钮：仅 Flutter WebView 注入 JS 通道时显示 */
-    #back { display: none; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; font-size: 20px; }
-    #zoom-bar { display: flex; align-items: center; gap: 2px; margin-left: auto; }
-    #zoom-bar button { width: 26px; height: 26px; padding: 0; font-size: 16px; border-radius: 13px; }
-    #zoom-label { min-width: 34px; text-align: center; font-size: 11px; }
-    /* 播放行：播放/停止、进度条、时间、速度、节拍器一行排开 */
-    #play-bar { gap: 6px; }
-    #play-bar button { height: 26px; padding: 0 8px; }
-    #play-bar button.icon { width: 30px; padding: 0; }
-    #play-bar button:disabled { opacity: 0.4; }
-    #play-progress { flex: 1; min-width: 0; height: 18px; margin: 0; accent-color: var(--active); }
-    #play-time { font-size: 10px; white-space: nowrap; }
-    #rate-wrap { display: flex; align-items: center; gap: 2px; font-size: 11px; }
+    /* 缩放：减号 / 百分比 / 加号，居右 */
+    #zoom-bar { display: flex; align-items: center; margin-left: auto; }
+    #zoom-bar button { width: 28px; height: 30px; font-size: 17px; color: var(--fg-2); }
+    #zoom-label { min-width: 38px; text-align: center; font-size: 11px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+
+    /* 播放行：主题色圆形播放键 + 停止 + 进度条 + 时间 + 更多 */
+    #play-toggle {
+      width: 32px; height: 32px; border-radius: 16px; flex: none;
+      background: var(--accent); color: var(--on-accent);
+      font-size: 12px; display: flex; align-items: center; justify-content: center;
+    }
+    #play-stop { width: 26px; height: 30px; flex: none; font-size: 11px; color: var(--fg-2); }
+    #play-progress {
+      flex: 1; min-width: 0; height: 18px; margin: 0;
+      accent-color: var(--accent); background: transparent;
+    }
+    #play-time { font-size: 10px; color: var(--fg-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #more { width: 28px; height: 30px; flex: none; font-size: 17px; color: var(--fg-2); }
+    #play-error { display: none; font-size: 11px; color: var(--accent); text-align: center; padding-bottom: 4px; }
+
+    /* 更多设置：底部面板（速度、节拍器），次要控件不再占用顶栏 */
+    #sheet-mask {
+      position: fixed; inset: 0; z-index: 20; display: none;
+      background: rgba(0, 0, 0, 0.28);
+    }
+    #sheet-mask.open { display: block; }
+    #sheet {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
+      background: var(--bg); border-radius: 16px 16px 0 0;
+      border-top: 1px solid var(--line);
+      transform: translateY(100%); transition: transform 0.22s ease;
+    }
+    #sheet-mask.open #sheet { transform: translateY(0); }
+    #sheet::before {
+      content: ""; display: block; width: 36px; height: 4px; margin: 2px auto 10px;
+      border-radius: 2px; background: var(--line);
+    }
+    .sheet-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+    .sheet-row + .sheet-row { border-top: 1px solid var(--line); }
+    .sheet-label { font-size: 14px; }
+    /* 速度步进器 */
+    #rate-box { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 10px; padding: 2px 4px; }
+    #rate-box button { width: 28px; height: 28px; font-size: 16px; color: var(--fg); }
+    #rate-glyph { font-size: 12px; color: var(--fg-2); }
     #play-rate {
-      border: 0; background: var(--btn); color: var(--fg);
-      font-size: 11px; padding: 3px 4px; border-radius: 10px;
-      width: 38px; text-align: center;
+      width: 42px; border: 0; background: transparent; color: var(--fg);
+      font: inherit; font-size: 14px; font-variant-numeric: tabular-nums;
+      text-align: center; padding: 0;
     }
-    #metronome-toggle { font-size: 11px; padding: 0 8px; }
-    #play-error { display: none; color: #d32f2f; font-size: 11px; text-align: center; }
+    #play-rate:focus { outline: none; }
+    /* 节拍器开关 */
+    .switch {
+      width: 44px; height: 26px; border-radius: 13px; background: var(--surface);
+      position: relative; transition: background 0.18s ease;
+    }
+    .switch .knob {
+      position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+      border-radius: 10px; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 0.18s ease;
+    }
+    .switch.active { background: var(--accent); }
+    .switch.active .knob { transform: translateX(18px); }
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步 */
-    #score { padding-top: 92px; overflow: auto; height: 100vh; }
-    #wrap { max-width: 680px; margin: 0 auto; padding: 0 8px; position: relative; }
+    #score { padding-top: 88px; overflow: auto; height: 100vh; }
+    #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px 24px; position: relative; }
     #jianpu svg, #mixed svg { display: block; }
     #mixed .mixed-staff { margin-top: 2px; }
     #mixed .mixed-jianpu { margin: 0 0 8px; }
-    /* 播放时当前小节高亮：半透明蓝色矩形，小节间平滑移动 */
+    /* 播放时当前小节高亮：主题色半透明矩形，小节间平滑移动 */
     #highlight {
       display: none; position: absolute; z-index: 1; pointer-events: none;
-      background: rgba(25, 118, 210, 0.15); border: 1px solid rgba(25, 118, 210, 0.4);
+      background: rgba(244, 67, 54, 0.12); border: 1px solid rgba(244, 67, 54, 0.32);
       border-radius: 4px;
       transition: left 0.12s linear, top 0.12s linear, width 0.12s linear, height 0.12s linear;
     }
     #status {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-      color: var(--fg); font-size: 14px; pointer-events: none;
+      color: var(--fg-2); font-size: 13px; pointer-events: none;
     }
     /* 谱面均为单色黑渲染，深色模式按容器反色（高亮覆盖层不参与反色） */
     body.dark #staff, body.dark #jianpu, body.dark #mixed { filter: invert(1); }
