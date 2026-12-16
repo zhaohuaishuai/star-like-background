@@ -163,6 +163,10 @@
     }
     .switch.active { background: var(--accent); }
     .switch.active .knob { transform: translateX(22px); }
+    /* 音源切换：钢琴采样 / 合成器 */
+    #source-box { display: flex; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
+    #source-box button { padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--fg-2); }
+    #source-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
     #score { padding-top: 104px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
