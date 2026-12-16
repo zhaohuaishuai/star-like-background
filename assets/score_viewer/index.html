@@ -163,9 +163,9 @@
     }
     .switch.active { background: var(--accent); }
     .switch.active .knob { transform: translateX(22px); }
-    /* 音源切换：钢琴采样 / 合成器 */
-    #source-box { display: flex; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
-    #source-box button { padding: 7px 12px; border-radius: 10px; font-size: 13px; color: var(--fg-2); }
+    /* 音色切换：多套 SoundFont 合成器音色（窄屏自动换行，避免挤压） */
+    #source-box { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
+    #source-box button { padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; color: var(--fg-2); }
     #source-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
