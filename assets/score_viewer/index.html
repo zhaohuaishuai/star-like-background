@@ -185,6 +185,11 @@
       border-radius: 4px;
       transition: left 0.12s linear, top 0.12s linear, width 0.12s linear, height 0.12s linear;
     }
+    /* 播放位置竖线：红色细线指示当前播放位置，在小节内随拍点平移 */
+    #cursor-line {
+      display: none; position: absolute; z-index: 2; pointer-events: none;
+      width: 3px; background: rgba(244, 67, 54, 0.6);
+    }
     #status {
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       color: var(--fg-2); font-size: 14px; pointer-events: none;
