@@ -178,8 +178,9 @@
     #alpha-zoom { position: relative; }
     #score-host { overflow: hidden; cursor: pointer; }
     #score-host svg { display: block; }
-    /* 唱词 SVG 文本按顶对齐渲染（alphaTab 绘制时漏设 dominant-baseline，默认基线会让字形上沿压到简谱节奏下划线） */
-    #score-host svg text[style*="14px"]:not([style*="dominant-baseline"]) { dominant-baseline: hanging; }
+    /* 唱词 SVG 文本按顶对齐渲染（alphaTab 绘制时漏设 dominant-baseline，默认基线会让字形上沿压到简谱节奏下划线）
+       排除速度记号文本（bold 14px Georgia），它需要保持默认基线才能与 ♩ 音符符号对齐 */
+    #score-host svg text[style*="14px"]:not([style*="Georgia"]):not([style*="dominant-baseline"]) { dominant-baseline: hanging; }
     /* 选中/AB 区间高亮：主题色实线边框，与播放中的半透明高亮区分 */
     .measure-selected {
       position: absolute; z-index: 1; pointer-events: none;
