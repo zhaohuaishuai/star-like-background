@@ -9,6 +9,8 @@ import 'package:m/shared/widgets/empty.dart';
 import 'package:m/shared/widgets/loading.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'score_viewer_server.dart';
+
 /// MusicXML 矢量歌谱组件
 ///
 /// 通过 WebView 加载 assets/score_viewer（与 H5 共用 OSMD + jpFun 渲染管线），
@@ -35,6 +37,9 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
 
   /// 已下载的 MusicXML 文本
   String? _xmlText;
+
+  /// 本地查看器服务：承载页面与音源文件，避免 file:// 与跨域限制
+  ScoreViewerServer? _viewerServer;
 
   bool _loading = true;
   String? _error;
@@ -66,12 +71,38 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
     }
   }
 
+  @override
+  void dispose() {
+    final server = _viewerServer;
+    _viewerServer = null;
+    if (server != null) server.close();
+    super.dispose();
+  }
+
   /// 初始化 WebView 并加载本地查看器页面，同时开始下载 MusicXML
   Future<void> _init() async {
     if (widget.url == null || widget.url!.isEmpty) {
       setState(() => _loading = false);
       return;
     }
+    // 通过 App 内回环 HTTP 服务承载查看器：页面与音源同源，
+    // WebView 可直接读取随包/本地缓存的 SoundFont，不再受 file:// 跨域限制
+    final ScoreViewerServer server;
+    try {
+      server = await ScoreViewerServer.start();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '歌谱加载失败，请稍后重试';
+      });
+      return;
+    }
+    if (!mounted) {
+      await server.close();
+      return;
+    }
+    _viewerServer = server;
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       // 查看器工具条内的返回按钮通过该通道回到上一页（页面无 AppBar，省出纵向空间给谱面）
@@ -83,7 +114,7 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
         _pushToWebView();
       }));
     _controller = controller;
-    await controller.loadFlutterAsset('assets/score_viewer/index.html');
+    await controller.loadRequest(Uri.parse(server.pageUrl));
     await _downloadXml();
   }
 
