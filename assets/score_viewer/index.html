@@ -171,9 +171,13 @@
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
     #score { padding-top: 104px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
     #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px calc(var(--safe-bottom) + 24px); position: relative; }
-    #jianpu svg, #mixed svg { display: block; }
-    #mixed .mixed-staff { margin-top: 2px; }
-    #mixed .mixed-jianpu { margin: 0 0 8px; }
+    /* 谱面缩放层：整体 CSS zoom，内部按反向换算的排版宽度交给 alphaTab 渲染 */
+    #alpha-zoom { position: relative; }
+    #score-host { overflow: hidden; }
+    #score-host svg { display: block; }
+    /* alphaTab 只负责光标定位，视觉样式需要页面提供（生产环境关闭了自带光标，此处保留备用） */
+    .at-cursor-bar { background: rgba(244, 67, 54, 0.12); }
+    .at-cursor-beat { width: 3px; background: rgba(244, 67, 54, 0.6); }
     /* 播放时当前小节高亮：主题色半透明矩形，小节间平滑移动 */
     #highlight {
       display: none; position: absolute; z-index: 1; pointer-events: none;
@@ -185,8 +189,6 @@
       position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
       color: var(--fg-2); font-size: 14px; pointer-events: none;
     }
-    /* 谱面均为单色黑渲染，深色模式按容器反色（高亮覆盖层不参与反色） */
-    body.dark #staff, body.dark #jianpu, body.dark #mixed { filter: invert(1); }
   </style>
 </head>
 <body>
