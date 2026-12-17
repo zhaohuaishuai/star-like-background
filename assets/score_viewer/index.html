@@ -14,6 +14,9 @@
       --bg: #f4f7fa; --fg: #1d2129; --fg-2: rgba(29, 33, 41, 0.5);
       --line: rgba(0, 0, 0, 0.06); --bar: rgba(244, 247, 250, 0.92);
       --surface: rgba(0, 0, 0, 0.045); --accent: #f44336; --on-accent: #ffffff;
+      /* 主题色派生的高亮色：选中/AB 区间与播放高亮，随 setAccent 注入更新 */
+      --accent-soft: rgba(244, 67, 54, 0.07); --accent-border: rgba(244, 67, 54, 0.55);
+      --highlight-bg: rgba(244, 67, 54, 0.12); --highlight-border: rgba(244, 67, 54, 0.32);
       /* 安全区：默认取 CSS 环境变量，Flutter 会下发更精确的数值覆盖（含状态栏与底部横条） */
       --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -163,25 +166,44 @@
     }
     .switch.active { background: var(--accent); }
     .switch.active .knob { transform: translateX(22px); }
-    /* 音色切换：多套 SoundFont 合成器音色（窄屏自动换行，避免挤压） */
-    #source-box { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
-    #source-box button { padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; color: var(--fg-2); }
-    #source-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    /* 音色/音源/循环切换：分段胶囊按钮组（窄屏自动换行，避免挤压） */
+    #source-box, #voice-box, #loop-box { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
+    #source-box button, #voice-box button, #loop-box button { padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; color: var(--fg-2); }
+    #source-box button.active, #voice-box button.active, #loop-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
     #score { padding-top: 104px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
     #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px calc(var(--safe-bottom) + 24px); position: relative; }
     /* 谱面缩放层：整体 CSS zoom，内部按反向换算的排版宽度交给 alphaTab 渲染 */
     #alpha-zoom { position: relative; }
-    #score-host { overflow: hidden; }
+    #score-host { overflow: hidden; cursor: pointer; }
     #score-host svg { display: block; }
+    /* 选中/AB 区间高亮：主题色实线边框，与播放中的半透明高亮区分 */
+    .measure-selected {
+      position: absolute; z-index: 1; pointer-events: none;
+      background: var(--accent-soft); border: 2px solid var(--accent-border);
+      border-radius: 4px;
+    }
+    /* A/B 角标：标注 AB 段起止小节 */
+    .measure-badge {
+      position: absolute; top: -9px; left: -2px; padding: 1px 5px; border-radius: 8px;
+      background: var(--accent); color: var(--on-accent);
+      font-size: 10px; font-weight: 600; line-height: 14px;
+    }
+    /* 循环/跟唱操作提示：底部悬浮小胶囊 */
+    #score-hint {
+      display: none; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+      z-index: 12; padding: 8px 14px; border-radius: 18px;
+      background: rgba(0, 0, 0, 0.72); color: #fff;
+      font-size: 12px; line-height: 1.4; white-space: nowrap; pointer-events: none;
+    }
     /* alphaTab 只负责光标定位，视觉样式需要页面提供（生产环境关闭了自带光标，此处保留备用） */
     .at-cursor-bar { background: rgba(244, 67, 54, 0.12); }
     .at-cursor-beat { width: 3px; background: rgba(244, 67, 54, 0.6); }
     /* 播放时当前小节高亮：主题色半透明矩形，小节间平滑移动 */
     #highlight {
       display: none; position: absolute; z-index: 1; pointer-events: none;
-      background: rgba(244, 67, 54, 0.12); border: 1px solid rgba(244, 67, 54, 0.32);
+      background: var(--highlight-bg); border: 1px solid var(--highlight-border);
       border-radius: 4px;
       transition: left 0.12s linear, top 0.12s linear, width 0.12s linear, height 0.12s linear;
     }
