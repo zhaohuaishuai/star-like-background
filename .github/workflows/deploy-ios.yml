@@ -98,7 +98,16 @@ jobs:
           if [ -n "${{ inputs.build_number }}" ]; then
             BUILD_NUMBER="${{ inputs.build_number }}"
           fi
+          # iOS 版本名用 1.x（pubspec 注释行 `# version: 1.4.0+33`），
+          # 活动 version 行是安卓的 2.x，不能给 iOS 用
+          IOS_VERSION=$(sed -n 's/^# version: \([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
+          if [ -z "$IOS_VERSION" ]; then
+            echo "pubspec.yaml 中未找到 '# version: x.y.z' 注释行，无法确定 iOS 版本名"
+            exit 1
+          fi
+          echo "iOS version: $IOS_VERSION (build $BUILD_NUMBER)"
           # Build the .app (codesigned by xcodebuild with Manual settings)
+          export FLUTTER_BUILD_NAME=$IOS_VERSION
           export FLUTTER_BUILD_NUMBER=$BUILD_NUMBER
           flutter build ios --release
           
