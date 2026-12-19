@@ -79,6 +79,62 @@ dart fix --apply lib
 flutter pub run build_runner build
 
 
-## ios打包
-使用github actions打包 ios 。
-git subtree push --prefix=mobile-ui/app githup main
+## App 发版
+
+### 版本号规则
+
+- **iOS 用 1.x**（当前 1.4.0），维护在 `pubspec.yaml` 的注释行 `# version: 1.4.0+33` 中
+- **安卓用 2.x**（当前 2.0.28），维护在 `pubspec.yaml` 的活动行 `version: 2.0.28` 中
+- 两端版本号相互独立，发哪端就只改哪端的版本号
+- 注意：不要删除 iOS 的注释版本行，CI 依赖它解析 iOS 版本号；升级 iOS 版本时修改该注释行
+
+### iOS 发版（GitHub Actions）
+
+1. 不改版本号（保持 1.x），有代码变更先提交
+2. 推送 subtree 触发打包：
+
+   ```bash
+   git subtree push --prefix=mobile-ui/app githup main
+   ```
+
+   远程 `githup` = `github.com/zhaohuaishuai/star-like-background.git`
+3. `deploy-ios.yml` 用 sed 解析 pubspec 注释行得到 `FLUTTER_BUILD_NAME`（如 1.4.0），构建号取 GitHub `run_number`（每次触发自动递增，满足 App Store 构建号递增要求）
+4. Actions 跑完自动上传 App Store Connect，到 TestFlight 确认新构建
+5. 进度查看：https://github.com/zhaohuaishuai/star-like-background/actions
+
+### 安卓发版
+
+1. 升级 `pubspec.yaml` 活动行版本号（如 2.0.28 → 2.0.29）并提交
+2. 构建 release APK：
+
+   ```bash
+   flutter build apk --release
+   # 产物：build/app/outputs/flutter-apk/app-release.apk
+   ```
+
+3. 上传 OSS 并发布版本记录（接口 base：`https://api.top237.top/ry-api`，请求头 `Authorization: Bearer <管理端令牌>`，令牌可缓存于 `/tmp/ry_api_token.txt`，过期需重新获取）：
+
+   ```bash
+   VER=2.0.29
+   TOKEN=$(cat /tmp/ry_api_token.txt)
+   # ① 获取预签名上传地址（响应 msg 即 PUT URL）
+   URL=$(curl -s -H "Authorization: $TOKEN" \
+     "https://api.top237.top/ry-api/start/appversion/get_oss_url?fileName=app/app-release-$VER.apk" \
+     | python3 -c "import json,sys; print(json.load(sys.stdin)['msg'])")
+   # ② 上传 APK（Content-Type 必须置空）
+   curl -X PUT -H "Content-Type:" -T build/app/outputs/flutter-apk/app-release.apk "$URL"
+   # ③ 发布版本记录
+   curl -H "Authorization: $TOKEN" -H "Content-Type: application/json" \
+     -X POST "https://api.top237.top/ry-api/start/appversion" \
+     -d '{"version":"'$VER'","context":"更新说明","downpath":"https://oss.top237.top/app/app-release-'$VER'.apk","isShow":1}'
+   # ④ 验证最新版本
+   curl -s "https://api.top237.top/ry-api/start/appversion/new"
+   ```
+
+4. `/new` 返回新版本后，App 内更新提示即生效
+
+### 通用约定
+
+- 每次代码变更都提交，遵循 chinese-commit-conventions（type 英文 + 中文 scope/subject，body 中文）
+- 发版完成后推送到 origin（Gitee）master；仅文档变更不必 subtree 推送，避免无谓触发 iOS 构建
+- 发版后手动验证即可，不需要自动化测试
