@@ -87,6 +87,15 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> with WidgetsB
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    // 退出页面时主动停掉 WebView 内的播放并跳转空白页：
+    // 平台 WebView 要等控制器被 GC 才真正销毁，不主动清理的话
+    // 页面里的 AudioContext（旋律/节拍器）会在退出后继续发声
+    final controller = _controller;
+    _controller = null;
+    if (controller != null && _pageReady) {
+      controller.runJavaScript('window.ScoreViewer && ScoreViewer.pause && ScoreViewer.pause();');
+      controller.loadRequest(Uri.parse('about:blank'));
+    }
     final server = _viewerServer;
     _viewerServer = null;
     if (server != null) server.close();
