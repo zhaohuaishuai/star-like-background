@@ -29,7 +29,7 @@ class MusicXmlScoreWidget extends StatefulWidget {
   State<MusicXmlScoreWidget> createState() => _MusicXmlScoreWidgetState();
 }
 
-class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
+class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> with WidgetsBindingObserver {
   WebViewController? _controller;
 
   /// 查看器 HTML 是否加载完成
@@ -47,7 +47,20 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.isShow) _init();
+  }
+
+  /// App 生命周期回调：进入后台/失去焦点时暂停歌谱播放，
+  /// 避免 WebView 内节拍器在后台继续调度发出持续异响
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _controller?.runJavaScript('window.ScoreViewer && ScoreViewer.pause && ScoreViewer.pause();');
+    }
   }
 
   @override
@@ -73,6 +86,7 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final server = _viewerServer;
     _viewerServer = null;
     if (server != null) server.close();
