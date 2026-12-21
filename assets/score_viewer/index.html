@@ -134,6 +134,7 @@
       padding: 8px 18px calc(var(--safe-bottom) + 18px);
       background: var(--bg); border-radius: 16px 16px 0 0;
       border-top: 1px solid var(--line);
+      max-height: min(78vh, 640px); overflow-y: auto;
       transform: translateY(100%); transition: transform 0.22s ease;
     }
     #sheet-mask.open #sheet { transform: translateY(0); }
@@ -144,16 +145,20 @@
     .sheet-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
     .sheet-row + .sheet-row { border-top: 1px solid var(--line); }
     .sheet-label { font-size: 16px; }
-    /* 速度步进器 */
-    #rate-box { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 12px; padding: 2px 4px; }
-    #rate-box button { width: 36px; height: 36px; font-size: 18px; color: var(--fg); }
+    /* 数值设置行：上行标签 + 步进输入框，下行滑块（移动端直接拖动调整） */
+    .sheet-row-stack { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; padding: 8px 0; }
+    .sheet-line { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
+    .sheet-slider { width: 100%; height: 22px; margin: 0; accent-color: var(--accent); background: transparent; }
+    /* 速度/字号步进器 */
+    #rate-box, .font-box { display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 12px; padding: 2px 4px; }
+    #rate-box button, .font-box button { width: 36px; height: 36px; font-size: 18px; color: var(--fg); }
     #rate-glyph { font-size: 13px; color: var(--fg-2); }
-    #play-rate {
+    #play-rate, .font-box input {
       width: 48px; border: 0; background: transparent; color: var(--fg);
       font: inherit; font-size: 16px; font-variant-numeric: tabular-nums;
       text-align: center; padding: 0;
     }
-    #play-rate:focus { outline: none; }
+    #play-rate:focus, .font-box input:focus { outline: none; }
     /* 节拍器开关 */
     .switch {
       width: 52px; height: 30px; border-radius: 15px; background: var(--surface);
