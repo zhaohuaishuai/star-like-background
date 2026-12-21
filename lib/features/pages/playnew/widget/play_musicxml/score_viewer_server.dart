@@ -13,7 +13,8 @@ import 'package:path_provider/path_provider.dart';
 /// 会被 WebView 安全策略和 OSS 跨域规则拦截。这里在 App 内启动 127.0.0.1 回环 HTTP
 /// 服务承载查看器页面与音源文件，使页面与音源同源：
 /// - 查看器壳包（html/js）支持热更新：启动时优先读本地缓存的新版壳包，否则用随包
-///   assets；后台对比 OSS 上的版本清单，有新版则下载缓存，下次打开生效，无需发版；
+///   assets；后台对比 H5 站点上的版本清单（壳包随 H5 生产构建一起发布），
+///   有新版则下载缓存，下次打开生效，无需发版；
 /// - 未随包分发的音源（如 YDP 钢琴）由 Dio 下载到应用支持目录缓存，下次直接读缓存；
 /// - 优先绑定固定回环端口，origin 稳定后页面 localStorage（缩放/音色等偏好）可跨次保留；
 /// - 不再依赖 OSS 放开 CORS，也不受 file:// 跨域限制。
@@ -25,6 +26,9 @@ class ScoreViewerServer {
 
   /// 线上音源目录（Dio 原生下载不受浏览器跨域限制）
   static const String _ossBase = 'https://oss.top237.top/lib/score-viewer';
+
+  /// 线上壳包目录：随 H5 生产构建发布到站点 dist/score-viewer/，改壳只需重新发布 H5
+  static const String _shellBase = 'https://star.top237.top/score-viewer';
 
   /// 首选固定回环端口：被占用时回退随机端口
   static const int _preferredPort = 18686;
@@ -181,7 +185,7 @@ class ScoreViewerServer {
     return null;
   }
 
-  /// 后台检查 OSS 上的壳包版本：有新版则下载到缓存目录，下次打开生效；
+  /// 后台检查 H5 站点上的壳包版本：有新版则下载到缓存目录，下次打开生效；
   /// 线上版本与随包一致时清理缓存，回退到随包版本
   Future<void> _checkShellUpdate() async {
     try {
@@ -191,7 +195,7 @@ class ScoreViewerServer {
           receiveTimeout: const Duration(seconds: 10),
         ),
       );
-      final res = await dio.get<String>('$_ossBase/shell/manifest.json');
+      final res = await dio.get<String>('$_shellBase/manifest.json');
       final manifestText = res.data ?? '';
       final data = jsonDecode(manifestText);
       if (data is! Map || data['version'] is! String) return;
@@ -229,7 +233,7 @@ class ScoreViewerServer {
       );
       for (final name in const ['index.html', 'score_viewer.js']) {
         final file = File(p.join(temp.path, name));
-        await dio.download('$_ossBase/shell/$name', file.path);
+        await dio.download('$_shellBase/$name', file.path);
         if (!await _isUsableFile(file)) {
           await _deleteQuietly(temp);
           return;
