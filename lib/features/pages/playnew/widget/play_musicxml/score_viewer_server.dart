@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -10,11 +12,13 @@ import 'package:path_provider/path_provider.dart';
 /// WebView 加载本地资源页面时来源为 file://（Origin: null），页面内 fetch 音源文件
 /// 会被 WebView 安全策略和 OSS 跨域规则拦截。这里在 App 内启动 127.0.0.1 回环 HTTP
 /// 服务承载查看器页面与音源文件，使页面与音源同源：
-/// - 查看器 html/js 与随包音源直接从 Flutter assets 读取；
+/// - 查看器壳包（html/js）支持热更新：启动时优先读本地缓存的新版壳包，否则用随包
+///   assets；后台对比 OSS 上的版本清单，有新版则下载缓存，下次打开生效，无需发版；
 /// - 未随包分发的音源（如 YDP 钢琴）由 Dio 下载到应用支持目录缓存，下次直接读缓存；
+/// - 优先绑定固定回环端口，origin 稳定后页面 localStorage（缩放/音色等偏好）可跨次保留；
 /// - 不再依赖 OSS 放开 CORS，也不受 file:// 跨域限制。
 class ScoreViewerServer {
-  ScoreViewerServer._(this._server, this._cacheDir);
+  ScoreViewerServer._(this._server, this._cacheDir, this._shellRoot);
 
   /// 随包查看器资源路径前缀
   static const String _assetRoot = 'assets/score_viewer';
@@ -22,11 +26,30 @@ class ScoreViewerServer {
   /// 线上音源目录（Dio 原生下载不受浏览器跨域限制）
   static const String _ossBase = 'https://oss.top237.top/lib/score-viewer';
 
+  /// 首选固定回环端口：被占用时回退随机端口
+  static const int _preferredPort = 18686;
+
   /// 本地 HTTP 服务实例
   final HttpServer _server;
 
   /// 音源本地缓存目录
   final Directory _cacheDir;
+
+  /// 壳包热更新缓存根目录（按版本子目录存放 index.html/score_viewer.js/manifest.json）
+  final Directory _shellRoot;
+
+  /// 当前生效的壳包缓存版本目录（null 表示使用随包资源）
+  Directory? _shellDir;
+
+  /// 当前生效的壳包缓存版本号
+  String? _shellVersion;
+
+  /// 本次会话定格的查看器页面字节：热更新只写磁盘，下次打开才生效
+  late final Uint8List _viewerHtml;
+  late final Uint8List _viewerJs;
+
+  /// 全局壳包更新检查任务（多实例共享，避免并发重复下载）
+  static Future<void>? _shellUpdateTask;
 
   /// 正在进行的音源下载任务（按文件名去重，避免并发重复下载）
   final Map<String, Future<File?>> _downloads = {};
@@ -37,14 +60,27 @@ class ScoreViewerServer {
   /// 查看器页面地址
   String get pageUrl => 'http://127.0.0.1:${_server.port}/index.html';
 
-  /// 启动本地服务：绑定随机回环端口并创建音源缓存目录
+  /// 启动本地服务：优先固定回环端口（占用时回退随机），
+  /// 按「缓存优先、随包兜底」加载壳包，并在后台检查热更新
   static Future<ScoreViewerServer> start() async {
     final supportDir = await getApplicationSupportDirectory();
     final cacheDir = Directory(p.join(supportDir.path, 'soundfonts'));
     await cacheDir.create(recursive: true);
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final instance = ScoreViewerServer._(server, cacheDir);
+    final shellRoot = Directory(p.join(supportDir.path, 'score_viewer_shell'));
+    await shellRoot.create(recursive: true);
+    HttpServer server;
+    try {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, _preferredPort);
+    } catch (_) {
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    }
+    final instance = ScoreViewerServer._(server, cacheDir, shellRoot);
+    await instance._pickShellCache();
+    instance._viewerHtml = await instance._loadViewerFile('index.html');
+    instance._viewerJs = await instance._loadViewerFile('score_viewer.js');
     server.listen(instance._handleRequest, onError: (_) {});
+    _shellUpdateTask ??= instance._checkShellUpdate().whenComplete(() => _shellUpdateTask = null);
+    unawaited(_shellUpdateTask!);
     return instance;
   }
 
@@ -61,11 +97,12 @@ class ScoreViewerServer {
       }
       final path = Uri.decodeComponent(request.uri.path);
       if (path == '/' || path == '/index.html') {
-        final bytes = await _loadAsset('index.html');
-        await _serveBytes(request, bytes, 'text/html; charset=utf-8');
+        // 壳包可热更新：禁止 WebView 缓存，避免更新后仍加载旧页面/脚本
+        request.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+        await _serveBytes(request, _viewerHtml, 'text/html; charset=utf-8');
       } else if (path == '/score_viewer.js') {
-        final bytes = await _loadAsset('score_viewer.js');
-        await _serveBytes(request, bytes, 'application/javascript; charset=utf-8');
+        request.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+        await _serveBytes(request, _viewerJs, 'application/javascript; charset=utf-8');
       } else if (path.startsWith('/soundfonts/')) {
         await _serveSoundFont(request, path.substring('/soundfonts/'.length));
       } else {
@@ -86,6 +123,128 @@ class ScoreViewerServer {
   Future<Uint8List> _loadAsset(String relativePath) async {
     final data = await rootBundle.load('$_assetRoot/$relativePath');
     return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+
+  /// 读取查看器页面文件：优先热更新缓存，缓存缺失/损坏时回退随包资源
+  Future<Uint8List> _loadViewerFile(String name) async {
+    final dir = _shellDir;
+    if (dir != null) {
+      try {
+        final file = File(p.join(dir.path, name));
+        if (await _isUsableFile(file)) return await file.readAsBytes();
+      } catch (_) {
+        // 缓存读取失败时回退随包
+      }
+    }
+    return _loadAsset(name);
+  }
+
+  /// 扫描壳包缓存目录，选出可用版本（manifest 与两个页面文件齐全且非空）
+  Future<void> _pickShellCache() async {
+    try {
+      await for (final entity in _shellRoot.list()) {
+        if (entity is! Directory) continue;
+        final version = await _readShellVersion(entity);
+        if (version == null) continue;
+        if (!await _isUsableFile(File(p.join(entity.path, 'index.html')))) continue;
+        if (!await _isUsableFile(File(p.join(entity.path, 'score_viewer.js')))) continue;
+        _shellDir = entity;
+        _shellVersion = version;
+        return;
+      }
+    } catch (_) {
+      // 缓存目录不可读时回退随包资源
+    }
+  }
+
+  /// 读取指定目录内壳包 manifest 的版本号，无效时返回 null
+  Future<String?> _readShellVersion(Directory dir) async {
+    try {
+      final data = jsonDecode(await File(p.join(dir.path, 'manifest.json')).readAsString());
+      if (data is Map && data['version'] is String && (data['version'] as String).isNotEmpty) {
+        return data['version'] as String;
+      }
+    } catch (_) {
+      // manifest 缺失或损坏视为无效缓存
+    }
+    return null;
+  }
+
+  /// 读取随包壳包版本号（旧安装包没有 manifest，返回 null）
+  Future<String?> _bundledShellVersion() async {
+    try {
+      final data = jsonDecode(await rootBundle.loadString('$_assetRoot/manifest.json'));
+      if (data is Map && data['version'] is String) return data['version'] as String;
+    } catch (_) {
+      // 旧包无 manifest
+    }
+    return null;
+  }
+
+  /// 后台检查 OSS 上的壳包版本：有新版则下载到缓存目录，下次打开生效；
+  /// 线上版本与随包一致时清理缓存，回退到随包版本
+  Future<void> _checkShellUpdate() async {
+    try {
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 10),
+        ),
+      );
+      final res = await dio.get<String>('$_ossBase/shell/manifest.json');
+      final manifestText = res.data ?? '';
+      final data = jsonDecode(manifestText);
+      if (data is! Map || data['version'] is! String) return;
+      final remoteVersion = data['version'] as String;
+      // 版本号会用作目录名，仅允许字母数字下划线连字符，防路径穿越
+      if (!RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(remoteVersion)) return;
+      if (remoteVersion == await _bundledShellVersion()) {
+        // 线上回退到随包版本：清空缓存（本次会话已定格在内存，不受影响）
+        await for (final entity in _shellRoot.list()) {
+          await _deleteQuietly(entity);
+        }
+        _shellDir = null;
+        _shellVersion = null;
+        return;
+      }
+      if (remoteVersion == _shellVersion) return;
+      await _downloadShell(remoteVersion, manifestText);
+    } catch (_) {
+      // 网络失败静默忽略，继续使用当前版本
+    }
+  }
+
+  /// 下载新版壳包到临时目录，校验齐全后原子落盘为版本目录，并清理旧版本
+  Future<void> _downloadShell(String version, String manifestText) async {
+    final temp = Directory(p.join(_shellRoot.path, '.tmp-$version'));
+    final target = Directory(p.join(_shellRoot.path, version));
+    try {
+      await _deleteQuietly(temp);
+      await temp.create(recursive: true);
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(minutes: 2),
+        ),
+      );
+      for (final name in const ['index.html', 'score_viewer.js']) {
+        final file = File(p.join(temp.path, name));
+        await dio.download('$_ossBase/shell/$name', file.path);
+        if (!await _isUsableFile(file)) {
+          await _deleteQuietly(temp);
+          return;
+        }
+      }
+      await File(p.join(temp.path, 'manifest.json')).writeAsString(manifestText);
+      await _deleteQuietly(target);
+      await temp.rename(target.path);
+      // 只保留最新一份，清理其余旧版本目录
+      await for (final entity in _shellRoot.list()) {
+        if (entity.path != target.path) await _deleteQuietly(entity);
+      }
+    } catch (_) {
+      await _deleteQuietly(temp);
+    }
   }
 
   /// 提供音源文件：本地缓存 → 随包资源 → Dio 下载并缓存
@@ -162,10 +321,10 @@ class ScoreViewerServer {
     }
   }
 
-  /// 静默删除临时文件
-  Future<void> _deleteQuietly(File file) async {
+  /// 静默删除临时文件/目录
+  Future<void> _deleteQuietly(FileSystemEntity entity) async {
     try {
-      if (await file.exists()) await file.delete();
+      if (await entity.exists()) await entity.delete(recursive: true);
     } catch (_) {
       // 忽略清理失败
     }
