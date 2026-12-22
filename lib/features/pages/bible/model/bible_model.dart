@@ -597,29 +597,32 @@ class BibleModel extends ChangeNotifier {
     play();
   }
 
+  /// 复制当前选中的经文到剪贴板，多段经文之间以换行符分隔
   void copy() async {
-    String text = '';
+    final List<String> segments = [];
     final List<BibleContent>? contents = await bibleContents;
     if (contents != null) {
-      for (int i = 0; i < verseNumbers.length; i++) {
-        final verseSN = verseNumbers[i];
+      // 按节号升序排列，与 H5 端复制顺序保持一致
+      final sortedVerseNumbers = [...verseNumbers]..sort();
+      for (final verseSN in sortedVerseNumbers) {
         final lection = contents[verseSN - 1].Lection.trim();
         if (isEnglish) {
           // 英文引用格式：(Gen 1:1) verse
-          text += '($volumnDisplayName $chapterSN:$verseSN) $lection';
+          segments.add('($volumnDisplayName $chapterSN:$verseSN) $lection');
         } else {
           // 中文引用格式：（创世记1：1）经文
-          text += '（$volumnSNFullName$chapterSN：$verseSN）$lection';
+          String segment = '（$volumnSNFullName$chapterSN：$verseSN）$lection';
           // 中英对照：中文段落后附英文经文与英文引用
           final lectionEn = contents[verseSN - 1].LectionEn;
           if (isBilingual && lectionEn != null) {
-            text +=
+            segment +=
                 '\n(${currentBibleDict?.ShortEnName} $chapterSN:$verseSN) ${lectionEn.trim()}';
           }
+          segments.add(segment);
         }
       }
     }
-    Clipboard.setData(ClipboardData(text: text));
+    Clipboard.setData(ClipboardData(text: segments.join('\n')));
     Toast.showToast(uiText.copied);
   }
 
