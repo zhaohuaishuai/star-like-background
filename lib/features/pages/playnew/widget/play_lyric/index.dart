@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lyric/lyrics_log.dart';
 import 'package:flutter_lyric/lyrics_model_builder.dart';
 import 'package:flutter_lyric/lyrics_reader_model.dart';
-import 'package:flutter_lyric/lyrics_reader_widget.dart';
 import 'package:m/core/theme/theme_data.dart';
 import 'package:m/data/services/star_player.dart';
 import 'package:m/features/pages/playnew/widget/play_lyric/lyric_ui.dart';
+import 'package:m/features/pages/playnew/widget/play_lyric/star_lyrics_reader.dart';
 import 'package:m/features/pages/playnew/widget/play_lyric/tran.dart';
 
 class LyricWidget extends StatefulWidget {
@@ -174,12 +174,14 @@ class _LyricWidgetState extends State<LyricWidget> {
           if (snapshot.hasData) {
             position = snapshot.data!;
           }
-          return LyricsReader(
+          return StarLyricsReader(
             padding: EdgeInsets.symmetric(horizontal: StarThemeData.spacing),
             model: lyricModel,
             position: position.inMilliseconds,
             lyricUi: lyricUI,
             playing: playing,
+            // 未播放时不允许自动回弹到当前播放行，方便手动翻看歌词
+            followPlayingLine: playing,
             size: widget.size ??
                 Size(double.infinity, MediaQuery.of(context).size.height),
             emptyBuilder: () => Center(
