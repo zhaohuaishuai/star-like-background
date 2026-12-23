@@ -173,10 +173,10 @@
     }
     .switch.active { background: var(--accent); }
     .switch.active .knob { transform: translateX(22px); }
-    /* 音色/音源/循环/五线谱引擎切换：分段胶囊按钮组（窄屏自动换行，避免挤压） */
-    #source-box, #voice-box, #loop-box, #engine-box { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
-    #source-box button, #voice-box button, #loop-box button, #engine-box button { padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; color: var(--fg-2); }
-    #source-box button.active, #voice-box button.active, #loop-box button.active, #engine-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+    /* 音色/音源/循环/五线谱引擎/简谱引擎切换：分段胶囊按钮组（窄屏自动换行，避免挤压） */
+    #source-box, #voice-box, #loop-box, #engine-box, #jianpu-engine-box { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; padding: 2px; background: var(--surface); border-radius: 12px; }
+    #source-box button, #voice-box button, #loop-box button, #engine-box button, #jianpu-engine-box button { padding: 7px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; color: var(--fg-2); }
+    #source-box button.active, #voice-box button.active, #loop-box button.active, #engine-box button.active, #jianpu-engine-box button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
     #score { padding-top: 104px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
