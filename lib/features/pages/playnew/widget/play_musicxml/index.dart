@@ -23,7 +23,13 @@ class MusicXmlScoreWidget extends StatefulWidget {
   /// 当前是否可见；不可见时不初始化 WebView，避免后台常驻占用内存
   final bool isShow;
 
-  const MusicXmlScoreWidget({super.key, this.url, required this.isShow});
+  /// 谱面标题（当前歌曲的「序号.标题」），替代 XML 自带标题
+  final String? title;
+
+  /// 所属专辑名称（shijiName），展示在谱面左上角
+  final String? album;
+
+  const MusicXmlScoreWidget({super.key, this.url, required this.isShow, this.title, this.album});
 
   @override
   State<MusicXmlScoreWidget> createState() => _MusicXmlScoreWidgetState();
@@ -71,6 +77,9 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> with WidgetsB
       _init();
     } else if (oldWidget.url != widget.url) {
       _downloadXml();
+    } else if (oldWidget.title != widget.title || oldWidget.album != widget.album) {
+      // 同一歌谱切换歌曲时标题/专辑变化，直接同步到查看器标题栏
+      if (_pageReady) _pushMeta();
     }
   }
 
@@ -168,8 +177,16 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> with WidgetsB
     if (controller == null || !_pageReady || _xmlText == null) return;
     _pushTheme();
     _pushInsets();
+    _pushMeta();
     controller.runJavaScript('ScoreViewer.load(${jsonEncode(_xmlText)});');
     if (mounted) setState(() {});
+  }
+
+  /// 同步谱面标题栏信息：标题为「序号.标题」，左上角为所属专辑名
+  void _pushMeta() {
+    _controller?.runJavaScript(
+      'ScoreViewer.setMeta(${jsonEncode(widget.title ?? '')}, ${jsonEncode(widget.album ?? '')});',
+    );
   }
 
   /// 下发状态栏与底部安全区高度，页面全屏承载时由查看器自行留白

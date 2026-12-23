@@ -414,7 +414,13 @@ class _PlayPageViewState extends State<PlayPageView>
             style: textBtnStyle,
             label: Text('XML谱', style: textBtnTextStyle),
             onPressed: () {
-              Get.to(() => MusicXmlPage(url: musicxmlUrl));
+              final song = ads.currentSong.value;
+              // 传入当前歌曲「序号.标题」与所属专辑名，供谱面标题栏展示
+              Get.to(() => MusicXmlPage(
+                    url: musicxmlUrl,
+                    title: song?.fullTitle,
+                    album: song?.shijiname,
+                  ));
             });
         List<Widget> bottomWidget = [
           IconButton(

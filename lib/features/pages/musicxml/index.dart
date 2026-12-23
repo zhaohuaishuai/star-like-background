@@ -12,7 +12,13 @@ class MusicXmlPage extends StatelessWidget {
   /// MusicXML 文件地址，为空时页面展示「暂无歌谱」
   final String? url;
 
-  const MusicXmlPage({super.key, required this.url});
+  /// 谱面标题（当前歌曲的「序号.标题」），替代 XML 自带标题
+  final String? title;
+
+  /// 所属专辑名称（shijiName），展示在谱面左上角
+  final String? album;
+
+  const MusicXmlPage({super.key, required this.url, this.title, this.album});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +26,7 @@ class MusicXmlPage extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: context.isDarkMode ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: MusicXmlScoreWidget(isShow: true, url: url),
+        body: MusicXmlScoreWidget(isShow: true, url: url, title: title, album: album),
       ),
     );
   }

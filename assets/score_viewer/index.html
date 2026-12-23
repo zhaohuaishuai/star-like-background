@@ -238,6 +238,16 @@
     body.chord-bar-open #score-hint { bottom: calc(var(--safe-bottom) + 166px); }
     body.chord-bar-collapsed #score-hint { bottom: calc(var(--safe-bottom) + 60px); }
     /* 谱面缩放层：整体 CSS zoom，内部按反向换算的排版宽度交给 alphaTab 渲染 */
+    /* 谱面标题栏：左上角专辑名、居中「序号.标题」，位于缩放层之外，不影响小节坐标 */
+    #score-meta { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 4px 10px; }
+    #score-album {
+      align-self: flex-start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-size: 12px; line-height: 18px; color: var(--fg-2);
+    }
+    #score-title {
+      font-size: 18px; font-weight: 700; line-height: 26px; color: var(--fg);
+      text-align: center; word-break: break-word;
+    }
     #alpha-zoom { position: relative; }
     #score-host { overflow: hidden; cursor: pointer; }
     #score-host svg { display: block; }
