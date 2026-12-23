@@ -122,11 +122,15 @@ class Utils {
     await Clipboard.setData(ClipboardData(text: text));
   }
 
-  /// 获取当前版本
+  /// 获取当前完整版本号（版本名+build号，如 2.0.29+1），用于与发布记录比较
   static Future<String> getAppVersion() async {
     PackageInfo packageInfo = await PackageInfo.fromPlatform();
+    final buildNumber = packageInfo.buildNumber;
+    if (buildNumber.isEmpty || buildNumber == '0') {
+      return packageInfo.version;
+    }
 
-    return packageInfo.version;
+    return '${packageInfo.version}+$buildNumber';
   }
 
   /// 生成设备指纹ID（首次启动时创建并持久化）

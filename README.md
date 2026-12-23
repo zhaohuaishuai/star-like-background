@@ -116,7 +116,8 @@ flutter pub run build_runner build
 
    ```bash
    # VER 填版本名（不带 +N），与 App 读取的 versionName 保持一致
-   VER=2.0.29
+   # VER 填完整版本号（版本名+build号），与 App 端拼接出的版本号保持一致
+   VER=2.0.29+1
    TOKEN=$(cat /tmp/ry_api_token.txt)
    # ① 获取预签名上传地址（响应 msg 即 PUT URL）
    URL=$(curl -s -H "Authorization: $TOKEN" \
