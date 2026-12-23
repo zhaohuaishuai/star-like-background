@@ -198,7 +198,45 @@
 
     /* 谱面滚动区：顶部留白由脚本按工具条实际高度同步，收起/展开时平滑过渡 */
     #score { padding-top: 104px; overflow: auto; height: 100vh; transition: padding-top 0.22s ease; }
-    #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px calc(var(--safe-bottom) + 24px); position: relative; }
+    #wrap { max-width: 680px; margin: 0 auto; padding: 8px 10px calc(var(--safe-bottom) + 24px + var(--chord-bar-space, 0px)); position: relative; }
+    /* 底部和弦指法栏：固定吸底，占用空间通过 --chord-bar-space 同步给谱面底部留白 */
+    body.chord-bar-open { --chord-bar-space: 150px; }
+    body.chord-bar-collapsed { --chord-bar-space: 44px; }
+    #chord-bar {
+      display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9;
+      padding-bottom: var(--safe-bottom);
+      background: var(--bar);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+    }
+    body.chord-bar-open #chord-bar, body.chord-bar-collapsed #chord-bar { display: block; }
+    .chord-bar-head {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; min-height: 32px; padding: 0 12px;
+      color: var(--fg-2); font-size: 12px;
+    }
+    .chord-bar-head svg {
+      width: 14px; height: 14px; fill: none; stroke: currentColor;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      transition: transform 0.2s ease;
+    }
+    body.chord-bar-collapsed .chord-bar-head svg { transform: rotate(180deg); }
+    .chord-bar-list {
+      display: flex; gap: 4px; padding: 0 10px 8px;
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    body.chord-bar-collapsed .chord-bar-list { display: none; }
+    .chord-card { display: flex; flex: none; flex-direction: column; align-items: center; width: 66px; }
+    .chord-card-name {
+      max-width: 100%; overflow: hidden; color: var(--fg);
+      font-size: 12px; font-weight: 600; line-height: 16px;
+      white-space: nowrap; text-overflow: ellipsis;
+    }
+    .chord-card-svg { display: block; width: 64px; height: 82px; color: var(--fg); }
+    .chord-card-svg svg { display: block; width: 100%; height: 100%; }
+    /* 循环/跟唱提示胶囊随和弦栏上移，避免重叠 */
+    body.chord-bar-open #score-hint { bottom: calc(var(--safe-bottom) + 166px); }
+    body.chord-bar-collapsed #score-hint { bottom: calc(var(--safe-bottom) + 60px); }
     /* 谱面缩放层：整体 CSS zoom，内部按反向换算的排版宽度交给 alphaTab 渲染 */
     #alpha-zoom { position: relative; }
     #score-host { overflow: hidden; cursor: pointer; }
