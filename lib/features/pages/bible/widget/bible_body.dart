@@ -41,7 +41,7 @@ class _BibleBodyState extends State<BibleBody> {
             },
             icon: const Icon(Icons.arrow_back)),
         title: Text(
-          '${bibleModel.volumnDisplayName ?? bibleModel.uiText.defaultBookName} ${bibleModel.chapterSN}',
+          '${bibleModel.volumnShortName ?? bibleModel.uiText.defaultBookName} ${bibleModel.chapterSN}',
           style: const TextStyle(fontSize: 12, color: Colors.red),
         ),
         backgroundColor: widget.bgColor,

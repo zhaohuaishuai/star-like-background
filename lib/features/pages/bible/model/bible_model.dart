@@ -292,6 +292,13 @@ class BibleModel extends ChangeNotifier {
     return isEnglish ? (dict.ShortEnName ?? dict.FullName) : dict.FullName;
   }
 
+  /// 当前书卷的简称（中文用 ShortName，英文用 ShortEnName），用于顶栏章节标题显示
+  String? get volumnShortName {
+    if (!mounted) return null;
+    final dict = dictList.firstWhere((element) => element.VolumeSN == volumeSN);
+    return isEnglish ? (dict.ShortEnName ?? dict.FullName) : dict.ShortName;
+  }
+
   BibleDict? get currentBibleDict {
     if (!mounted) return null;
     return dictList.firstWhere((element) => element.VolumeSN == volumeSN);
