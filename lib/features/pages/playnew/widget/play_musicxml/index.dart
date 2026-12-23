@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,6 @@ import 'package:get/get.dart';
 import 'package:m/core/constants/constants.dart';
 import 'package:m/core/theme/theme_data.dart';
 import 'package:m/shared/widgets/empty.dart';
-import 'package:m/shared/widgets/loading.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'score_viewer_server.dart';
@@ -214,11 +214,97 @@ class _MusicXmlScoreWidgetState extends State<MusicXmlScoreWidget> with WidgetsB
       );
     }
     final controller = _controller;
-    if (controller == null) return const LoadingWidget(size: 60);
+    if (controller == null) return const Center(child: _ScoreLoadingIndicator());
     return Stack(
       children: [
         WebViewWidget(controller: controller),
-        if (_loading || !_pageReady) const Center(child: LoadingWidget(size: 60)),
+        if (_loading || !_pageReady) const Center(child: _ScoreLoadingIndicator()),
+      ],
+    );
+  }
+}
+
+/// 歌谱加载指示器
+///
+/// 用三个依次起伏的圆点 + 文字替代单调的圆圈进度条，配色跟随 App 主题，
+/// 外层自带圆心定位，避免被父级紧约束撑开后贴到左上角。
+class _ScoreLoadingIndicator extends StatefulWidget {
+  const _ScoreLoadingIndicator();
+
+  @override
+  State<_ScoreLoadingIndicator> createState() => _ScoreLoadingIndicatorState();
+}
+
+class _ScoreLoadingIndicatorState extends State<_ScoreLoadingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// 构建单个圆点：按相位计算上下位移、缩放与透明度，形成波浪起伏效果
+  Widget _buildDot(double phase, Color color) {
+    // sin 波映射到 0~1，相位错开使三个点依次起伏
+    final wave = (math.sin(phase * math.pi * 2) + 1) / 2;
+    return Transform.translate(
+      offset: Offset(0, -5 * wave),
+      child: Opacity(
+        opacity: 0.35 + 0.65 * wave,
+        child: Transform.scale(
+          scale: 0.7 + 0.3 * wave,
+          child: Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.isDarkMode
+        ? StarThemeData.loadingTextColor ?? Colors.white70
+        : StarThemeData.primaryColor;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(3, (index) {
+                final phase = (_controller.value + index * 0.18) % 1.0;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: _buildDot(phase, color),
+                );
+              }),
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        Text(
+          '歌谱加载中...',
+          style: TextStyle(
+            fontSize: 13,
+            color: color.withOpacity(context.isDarkMode ? 0.75 : 0.7),
+          ),
+        ),
       ],
     );
   }
