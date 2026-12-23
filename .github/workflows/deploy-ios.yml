@@ -94,16 +94,17 @@ jobs:
 
       - name: Build and package IPA
         run: |
-          BUILD_NUMBER="${{ github.run_number }}"
+          # 两端统一使用 pubspec 活动 version 行的 `版本名+build号` 格式（如 2.0.29+1），
+          # 版本名保持 2.0.29 不变，发版只需递增 +N，iOS 不用反复提交新版本审核
+          VERSION_LINE=$(sed -n 's/^version: *//p' pubspec.yaml | head -1)
+          IOS_VERSION=${VERSION_LINE%%+*}
+          BUILD_NUMBER=${VERSION_LINE#*+}
+          if [ -z "$IOS_VERSION" ] || [ "$IOS_VERSION" = "$VERSION_LINE" ] || [ -z "$BUILD_NUMBER" ]; then
+            echo "pubspec.yaml 中未找到 'version: x.y.z+N' 格式版本号，无法确定 iOS 版本名与构建号"
+            exit 1
+          fi
           if [ -n "${{ inputs.build_number }}" ]; then
             BUILD_NUMBER="${{ inputs.build_number }}"
-          fi
-          # iOS 版本名用 1.x（pubspec 注释行 `# version: 1.4.0+33`），
-          # 活动 version 行是安卓的 2.x，不能给 iOS 用
-          IOS_VERSION=$(sed -n 's/^# version: \([0-9][0-9.]*\).*/\1/p' pubspec.yaml | head -1)
-          if [ -z "$IOS_VERSION" ]; then
-            echo "pubspec.yaml 中未找到 '# version: x.y.z' 注释行，无法确定 iOS 版本名"
-            exit 1
           fi
           echo "iOS version: $IOS_VERSION (build $BUILD_NUMBER)"
           # Build the .app (codesigned by xcodebuild with Manual settings)

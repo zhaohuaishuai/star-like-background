@@ -83,14 +83,14 @@ flutter pub run build_runner build
 
 ### 版本号规则
 
-- **iOS 用 1.x**（当前 1.4.0），维护在 `pubspec.yaml` 的注释行 `# version: 1.4.0+33` 中
-- **安卓用 2.x**（当前 2.0.28），维护在 `pubspec.yaml` 的活动行 `version: 2.0.28` 中
-- 两端版本号相互独立，发哪端就只改哪端的版本号
-- 注意：不要删除 iOS 的注释版本行，CI 依赖它解析 iOS 版本号；升级 iOS 版本时修改该注释行
+- 两端统一使用 `pubspec.yaml` 活动行 `version: 版本名+build号` 格式（如 `version: 2.0.29+1`）
+- 版本名保持 `2.0.29` 不变，每次发版只递增 `+N`（如 `+1` → `+2`），iOS 无需反复提交新版本审核
+- 安卓 `versionCode` 取 `+N`，`versionName` 取 `2.0.29`；iOS 版本名取 `2.0.29`，构建号取 `+N`
+- 注意：不要删除 `+N`，CI 依赖它解析 iOS 构建号
 
 ### iOS 发版（GitHub Actions）
 
-1. 不改版本号（保持 1.x），有代码变更先提交
+1. 递增 `pubspec.yaml` 的 `+N`（如 `2.0.29+1` → `2.0.29+2`），有代码变更先提交
 2. 推送 subtree 触发打包：
 
    ```bash
@@ -98,13 +98,13 @@ flutter pub run build_runner build
    ```
 
    远程 `githup` = `github.com/zhaohuaishuai/star-like-background.git`
-3. `deploy-ios.yml` 用 sed 解析 pubspec 注释行得到 `FLUTTER_BUILD_NAME`（如 1.4.0），构建号取 GitHub `run_number`（每次触发自动递增，满足 App Store 构建号递增要求）
+3. `deploy-ios.yml` 用 sed 解析 pubspec 活动行得到 `FLUTTER_BUILD_NAME`（如 2.0.29）与 `FLUTTER_BUILD_NUMBER`（`+N`），手动触发时可用 `build_number` 输入覆盖构建号
 4. Actions 跑完自动上传 App Store Connect，到 TestFlight 确认新构建
 5. 进度查看：https://github.com/zhaohuaishuai/star-like-background/actions
 
 ### 安卓发版
 
-1. 升级 `pubspec.yaml` 活动行版本号（如 2.0.28 → 2.0.29）并提交
+1. 递增 `pubspec.yaml` 活动行 `+N`（如 `2.0.29+1` → `2.0.29+2`）并提交
 2. 构建 release APK：
 
    ```bash
@@ -115,6 +115,7 @@ flutter pub run build_runner build
 3. 上传 OSS 并发布版本记录（接口 base：`https://api.top237.top/ry-api`，请求头 `Authorization: Bearer <管理端令牌>`，令牌可缓存于 `/tmp/ry_api_token.txt`，过期需重新获取）：
 
    ```bash
+   # VER 填版本名（不带 +N），与 App 读取的 versionName 保持一致
    VER=2.0.29
    TOKEN=$(cat /tmp/ry_api_token.txt)
    # ① 获取预签名上传地址（响应 msg 即 PUT URL）
