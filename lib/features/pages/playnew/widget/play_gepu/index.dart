@@ -3,7 +3,6 @@ import 'package:m/core/theme/theme_data.dart';
 import 'package:m/core/utils/utils.dart';
 import 'package:m/features/pages/metronome/index.dart';
 import 'package:m/features/pages/metronome/metronome_view.dart';
-import 'package:m/features/pages/musicxml/index.dart';
 import 'package:m/shared/widgets/empty.dart';
 import 'package:m/shared/widgets/loading.dart';
 import 'package:m/shared/widgets/mini_player.dart';
@@ -21,13 +20,10 @@ class PlayGePuWidget extends StatefulWidget {
   String? url;
   bool isShow;
 
-  /// MusicXML 矢量歌谱地址，非空时在歌谱页左上角显示「XML谱」弹窗入口
-  String? musicxmlUrl;
   void Function(PhotoViewScaleState)? scaleStateChangedCallback;
   PlayGePuWidget(
       {super.key,
       this.url,
-      this.musicxmlUrl,
       this.scaleStateChangedCallback,
       required this.isShow});
 
@@ -70,11 +66,6 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
   }
 
   
-
-  /// 打开 MusicXML 矢量歌谱页面（五线谱/简谱/混排可切换，支持缩放与播放）
-  void _openMusicXmlPage() {
-    Get.to(() => MusicXmlPage(url: widget.musicxmlUrl));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -137,22 +128,6 @@ class _PlayGePuWidgetState extends State<PlayGePuWidget> {
             bottom: padding.bottom + StarThemeData.spacing + (playerShow? 0: -120),left:0,right:0,child:  MiniPlayer(),),
 
          const Positioned(top:0.0,left:0.0,right:0.0,child: MetronomeView(),),
-
-          // 有 MusicXML 时提供矢量歌谱入口，点击弹窗展示，不替换图片歌谱
-          if ((widget.musicxmlUrl ?? '').isNotEmpty)
-            Positioned(
-              top: 16,
-              left: 16,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                    backgroundColor: context.isDarkMode
-                        ? Colors.black.withOpacity(0.5)
-                        : Colors.white.withOpacity(0.7)),
-                onPressed: () => _openMusicXmlPage(),
-                icon: const Icon(Icons.music_note, size: 18),
-                label: const Text('XML谱'),
-              ),
-            ),
 
           Positioned(
             top: 16,

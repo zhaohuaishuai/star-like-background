@@ -50,7 +50,6 @@ class PlayNewPage extends GetWidget<PlayNewController> {
                               child: PlayGePuWidget(
                                 isShow: controller.currentLyricIndex.value == 0,
                                 url: controller.gepuUrl,
-                                musicxmlUrl: controller.musicxmlUrl,
                               ),
                             )),
                         Center(

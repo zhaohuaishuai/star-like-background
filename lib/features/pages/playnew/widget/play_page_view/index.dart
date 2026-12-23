@@ -13,6 +13,7 @@ import 'package:m/data/services/user.dart';
 import 'package:m/features/pages/playnew/controller.dart';
 import 'package:m/features/pages/playnew/widget/play_circle/index.dart';
 import 'package:m/features/pages/playnew/widget/play_gepu/index.dart';
+import 'package:m/features/pages/musicxml/index.dart';
 import 'package:m/features/pages/playnew/widget/play_lyric/index.dart';
 import 'dart:math' as math;
 
@@ -391,20 +392,29 @@ class _PlayPageViewState extends State<PlayPageView>
         }
         String? adUrl = ads.currentSong.value?.dmtUrl.adUrl;
         String? enGePuUrl = ads.currentSong.value?.dmtUrl.enGePuUrl;
+        String? musicxmlUrl = ads.currentSong.value?.dmtUrl.musicxml;
         bool isAd = adUrl != null && adUrl.isNotEmpty;
+        // 底部文字入口统一按钮样式与字号，横屏下压缩尺寸避免挤压
+        ButtonStyle? textBtnStyle = compact
+            ? TextButton.styleFrom(
+                minimumSize: const Size(0, 32),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+            : null;
+        TextStyle textBtnTextStyle =
+            TextStyle(color: iconColor, fontSize: compact ? 14 : 16);
         Widget enPuWidget = TextButton.icon(
-            style: compact
-                ? TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap)
-                : null,
-            label: Text(
-              'En谱',
-              style: TextStyle(color: iconColor, fontSize: compact ? 14 : 16),
-            ),
+            style: textBtnStyle,
+            label: Text('En谱', style: textBtnTextStyle),
             onPressed: () {
               Get.to(PlayGePuWidget(isShow: true, url: enGePuUrl));
+            });
+        // 有 MusicXML 时在底部提供矢量歌谱入口，与 Web 播放页入口位置保持一致
+        Widget xmlPuWidget = TextButton.icon(
+            style: textBtnStyle,
+            label: Text('XML谱', style: textBtnTextStyle),
+            onPressed: () {
+              Get.to(() => MusicXmlPage(url: musicxmlUrl));
             });
         List<Widget> bottomWidget = [
           IconButton(
@@ -470,6 +480,11 @@ class _PlayPageViewState extends State<PlayPageView>
 
         if (enGePuUrl != null && enGePuUrl.isNotEmpty) {
           bottomWidget.insert(3, enPuWidget);
+        }
+        if (musicxmlUrl != null && musicxmlUrl.isNotEmpty) {
+          // 紧跟在 En谱 之后，与 Web 播放页工具条顺序一致
+          bottomWidget.insert(
+              (enGePuUrl != null && enGePuUrl.isNotEmpty) ? 4 : 3, xmlPuWidget);
         }
         return Padding(
             padding: EdgeInsets.symmetric(
