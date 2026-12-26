@@ -9,7 +9,9 @@ class BibleFontSize extends StatefulWidget {
   State<BibleFontSize> createState() => _BibleFontSizeState();
 }
 
+/// 字号调节按钮状态：点击后弹出字号滑块对话框
 class _BibleFontSizeState extends State<BibleFontSize> {
+  /// 弹出字号调整对话框，拖动滑块时实时回调字号变化
   void _showFontSizeDialog(BuildContext context) {
        
       
@@ -55,9 +57,15 @@ class _BibleFontSizeState extends State<BibleFontSize> {
     );
   }
 
+  /// 构建字号按钮：使用紧凑尺寸，避免挤占顶栏标题（书卷名 + 章数）的显示空间
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      style: IconButton.styleFrom(
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
       icon: const Icon(Icons.format_size),
       onPressed: () => _showFontSizeDialog(context),
       tooltip: '调整字体大小',

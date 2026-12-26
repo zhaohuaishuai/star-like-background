@@ -10,6 +10,25 @@ import 'package:m/shared/widgets/loading.dart';
 
 import 'dart:core';
 
+/// 经文页顶栏图标按钮紧凑样式：
+/// Material 3 默认给每个 IconButton 保留 48dp 的点击热区，右侧 5 个操作按钮
+/// 叠加后会占掉约 250dp，导致中间的“书卷名 + 章数”标题被挤成 0 宽度而不显示，
+/// 这里统一收紧为 40dp 宽并去掉额外热区留白。
+final ButtonStyle _bibleAppBarIconStyle = IconButton.styleFrom(
+  minimumSize: const Size(40, 40),
+  padding: EdgeInsets.zero,
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
+/// 经文页顶栏语言切换文字按钮紧凑样式，减少左右内边距对标题空间的占用
+final ButtonStyle _bibleAppBarTextStyle = TextButton.styleFrom(
+  minimumSize: const Size(40, 40),
+  padding: const EdgeInsets.symmetric(horizontal: 6),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+);
+
+/// 经文正文页：包含顶栏（书卷名/章数、语言切换、目录、字号、书签、播放）、
+/// 经文滚动阅读区和侧边目录抽屉
 class BibleBody extends StatefulWidget {
   final Color bgColor;
   final Color textColor;
@@ -35,19 +54,30 @@ class _BibleBodyState extends State<BibleBody> {
       appBar: AppBar(
         elevation: 1,
         shadowColor: Colors.grey.withOpacity(0.5),
+        // 收紧返回按钮宽度与标题左右间距，给中间的“书卷名 + 章数”多留显示空间
+        leadingWidth: 40,
+        titleSpacing: 4,
         leading: IconButton(
+            style: _bibleAppBarIconStyle,
             onPressed: () {
               Navigator.pop(context);
             },
             icon: const Icon(Icons.arrow_back)),
-        title: Text(
-          '${bibleModel.volumnShortName ?? bibleModel.uiText.defaultBookName} ${bibleModel.chapterSN}',
-          style: const TextStyle(fontSize: 12, color: Colors.red),
+        // 长书卷名在窄屏上等比缩小显示，避免被裁掉或完全不可见
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            '${bibleModel.volumnShortName ?? bibleModel.uiText.defaultBookName} ${bibleModel.chapterSN}',
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, color: Colors.red),
+          ),
         ),
         backgroundColor: widget.bgColor,
         actions: [
           // 语言切换按钮（三态循环：中 → EN → 中英对照）
           TextButton(
+            style: _bibleAppBarTextStyle,
             onPressed: () {
               bibleModel.cycleLang();
             },
@@ -56,7 +86,7 @@ class _BibleBodyState extends State<BibleBody> {
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
           ),
-          const DrawerButton(),
+          DrawerButton(style: _bibleAppBarIconStyle),
           BibleFontSize(
             fontSize: bibleModel.fontSize,
             onFontSizeChanged: (value) {
@@ -64,12 +94,14 @@ class _BibleBodyState extends State<BibleBody> {
             },
           ),
           IconButton(
+            style: _bibleAppBarIconStyle,
             onPressed: () {
               bibleModel.bookmark(context);
             },
             icon: const Icon(Icons.bookmark_outline, size: 24),
           ),
           IconButton(
+            style: _bibleAppBarIconStyle,
             onPressed: () {
               bibleModel.play();
             },
