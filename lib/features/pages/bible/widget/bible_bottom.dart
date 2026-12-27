@@ -3,6 +3,12 @@ import 'package:get/get.dart';
 import 'package:m/features/pages/bible/model/bible_model.dart';
 import 'package:m/plugins/star_provider/index.dart';
 
+/// 选中经文时悬浮操作条（复制/加入书签/清空选择）的固定高度：
+/// 图标按钮 48 + 文案约 17，取 68 保证内容不溢出；
+/// 正文区依据该值在底部额外让位，避免滚到底时最后一节被操作条遮挡
+const double kBibleSelectBarHeight = 68;
+
+/// 选中经文时浮出的底部操作条，位于常驻底部导航上方 8dp 处
 class BibleBottom extends StatelessWidget {
   final Color? bgColor;
   final bool isShow;
@@ -22,7 +28,7 @@ class BibleBottom extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.only(left: 8.0, right: 8.0),
         child: Container(
-          // height: 46,rrr
+          height: kBibleSelectBarHeight,
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: const BorderRadius.all(Radius.circular(12)),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:m/features/pages/bible/bible_scroll_view.dart';
 import 'package:m/features/pages/bible/model/bible_model.dart';
 import 'package:m/features/pages/bible/module/bible_content.dart';
+import 'package:m/features/pages/bible/widget/bible_bottom.dart';
 import 'package:m/features/pages/bible/widget/bible_font_size.dart';
 import 'package:m/features/pages/bible/widget/bible_panel.dart';
 import 'package:m/features/pages/bible/widget/bible_text.dart';
@@ -130,9 +131,18 @@ class _BibleBodyState extends State<BibleBody> {
           bibleModel.scrollToIndex(0);
         }
       },
-      body: Padding(
-        padding:
-            const EdgeInsets.only(left: 18, right: 18, bottom: kToolbarHeight),
+      // 底部让位高度 = 安全区 + 常驻底部导航；选中经文时再额外让出
+      // 悬浮操作条（复制/加入书签/清空选择）的高度及其 8dp 间距，
+      // 保证滚动到底时最后一节不被操作条遮挡
+      body: AnimatedPadding(
+        duration: const Duration(milliseconds: 300),
+        padding: EdgeInsets.only(
+          left: 18,
+          right: 18,
+          bottom: MediaQuery.of(context).padding.bottom +
+              kToolbarHeight +
+              (bibleModel.isSelect ? kBibleSelectBarHeight + 8 : 0),
+        ),
         child: AnimatedDefaultTextStyle(
           duration: const Duration(milliseconds: 100),
           style: TextStyle(
